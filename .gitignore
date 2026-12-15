@@ -1,0 +1,61 @@
+# ===== 通用 =====
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+.idea/
+.vscode/
+.DS_Store
+*.log
+
+# ===== 业务代码产物（docs/01 约定） =====
+media/
+static/snapshots/
+static/clips/
+static/thumbs/
+
+# ===== 模型权重与训练产物 =====
+*.pt
+*.onnx
+*.engine
+/yolov8/runs/
+/yolov8/models/
+
+# ===== 本机工具与评审材料（不进仓库） =====
+.docs_review/
+.workbuddy/
+.agents/
+.codebuddy/
+*.miora
+
+# ===== yolov8：上游 Ultralytics 源码只保留在本地 =====
+# 组员如需训练，自行 clone Ultralytics 8.4.235 到 yolov8/ 覆盖以下目录
+/yolov8/.dockerignore
+/yolov8/.github/
+/yolov8/.gitignore
+/yolov8/.vscode/
+/yolov8/AGENTS.md
+/yolov8/CITATION.cff
+/yolov8/CLAUDE.md
+/yolov8/CONTRIBUTING.md
+/yolov8/LICENSE
+/yolov8/MANIFEST.in
+/yolov8/README.md
+/yolov8/README.zh-CN.md
+/yolov8/docker/
+/yolov8/docs/
+/yolov8/examples/
+/yolov8/mkdocs.yml
+/yolov8/pyproject.toml
+/yolov8/tests/
+/yolov8/ultralytics/
+
+# ===== yolov8：数据集本体在仓库外，只提交配置 =====
+/yolov8/datasets/*
+!/yolov8/datasets/.gitkeep
+!/yolov8/datasets/README.md
+!/yolov8/datasets/data.yaml
+!/yolov8/datasets/data.yaml.example

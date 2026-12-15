@@ -1,0 +1,9 @@
+# CampusGuard 校园安全 5 类检测数据集（train/val/test = 7:2:1）
+# 数据集实际文件在本机外部目录，不纳入 Git
+path: F:/校园巡检系统/dataset/campus_safety_5cls_yolo
+train: images/train
+val: images/val
+test: images/test
+
+nc: 5
+names: ['cloud', 'fall', 'fire', 'flame', 'smoke']

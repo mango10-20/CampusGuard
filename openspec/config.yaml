@@ -1,0 +1,64 @@
+schema: spec-driven
+
+context: |
+  Language: zh
+  All artifacts must be written in zh.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  项目：CampusGuard —— 基于深度学习的校园安全事件检测与处置系统。
+  软件工程课程项目，第 2 组，5 人。
+
+  业务闭环：视频检测 → 疑似事件 → 人工复核 → 按区域自动派发 → 现场处置反馈 → 复查归档。
+  系统定位是「疑似事件 + 人工复核」，算法结果不替代人工判断。
+
+  技术栈：
+  - 业务后端 server/：Python 3.11、FastAPI、SQLAlchemy 2.0（同步模式）、MySQL 8.0、PyJWT + bcrypt。
+  - 前端 web/：Vue 3 + Vite + Element Plus + Pinia + Vue Router 4 + axios + ECharts 5。
+  - 算法服务 vision/：独立进程，Ultralytics YOLOv8 + OpenCV，自己读本地素材做推理，
+    判定成事件后 POST 给业务服务；不连数据库、不判权限。
+  - 部署形态：浏览器访问本机服务，不部署公网；不做多路实时推流。
+
+  工程文档（docs/ 是设计层唯一事实来源，改之前先读）：
+  - 01-技术栈与工程约定.md：选型、端口、目录结构、Git 流程、明确不用的技术。
+  - 02-架构与运行时.md：进程模型、视频处理策略、实测性能。
+  - 03-数据库设计.md：18 张表字段字典与设计取舍。
+  - schema.sql：建表语句与初始数据，表结构以它为准。
+  - 04-接口契约.md：REST 端点、算法事件 JSON、WebSocket 消息、错误码。
+  - 05-状态机与业务规则.md：事件与任务状态转移、规则参数、判定口径。
+  - 06-开发计划与缺口.md：垂直切片、任务分解、待定决策。
+
+  specs/ 与 docs/ 的分工：
+  specs/ 只写可验证的对外行为（Requirement + Scenario），供机器校验与 agent 执行；
+  架构、数据模型、接口清单、部署等工程内容留在 docs/，不在 specs/ 重复。
+  两边冲突时，行为以 specs/ 为准，结构以 docs/ 为准，并在同一个变更里一起修正。
+
+  账号模型：个人账号（account_type=personal，一人一号）与岗位账号（account_type=post，
+  每个保安亭一个，电脑常驻登录）。操作时区分登录账号与自然人（staff 表）两个维度。
+
+skillsScope: project
+
+rules:
+  proposal:
+    - 说明本次改动涉及 docs/ 下哪几份文档，以及是否需要同步 schema.sql。
+    - 明确指出与小组《用例规约表》是否存在冲突；若有，写出对齐建议。
+    - 单条变更控制在一个垂直切片内，不顺手重构无关代码。
+  specs:
+    - 每条需求至少给一个成功场景和一个失败或权限边界场景。
+    - 状态流转类需求写明前置状态、目标状态，以及非法转移应返回的错误码。
+    - 接口类需求写明端点、鉴权要求与响应包裹结构。
+  design:
+    - 响应体遵循 docs/04 的 {code,message,data} 包裹与错误码表。
+    - 涉及表结构时同步 docs/schema.sql 与 03-数据库设计.md；涉及状态时同步 05 文档。
+    - 表名与字段用 snake_case，接口字段用 camelCase。
+  tasks:
+    - 按依赖顺序拆分，单条任务不超过「一个接口加一个页面」。
+    - 每条任务写明可执行的验证方式：curl 命令、pytest 用例名，或页面操作路径。
+
+operations:
+  apply:
+    guidance:
+      - 先读 docs/04 中对应端点的契约再写代码，不自行发明字段名。
+      - 业务规则写在 services 层，router 只做参数校验与调用。
+  archive:
+    guidance:
+      - 归档前检查 docs/ 中受影响的文档是否已同步，未同步的列成待办一并交付。
