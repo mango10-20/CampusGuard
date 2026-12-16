@@ -1,10 +1,13 @@
 """处置任务查询与状态转移业务规则（docs/04 §6、docs/05 §2 任务状态机 K1–K7）。"""
 
+import re
+import uuid
 from datetime import datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.core.config import SERVER_DIR
 from app.core.deps import get_user_permissions
 from app.core.exceptions import AppError
 from app.models.area import Area
@@ -17,7 +20,8 @@ from app.models.staff import Staff
 from app.models.system_log import SystemLog
 from app.models.task_progress import TaskProgress
 from app.models.user import User
-from app.schemas.tasks import AcceptIn, CreateTaskIn, FeedbackIn, ProgressIn, RecheckIn
+from app.schemas.tasks import AcceptIn, CancelIn, CreateTaskIn, FeedbackIn, ProgressIn, RecheckIn
+from app.services import realtime as realtime_service
 from app.services.events import (
     DEADLINE_MINUTES,
     EVENT_LABELS,
@@ -40,6 +44,7 @@ PROGRESS_ACTION_LABELS = {
     "submit": "提交反馈",
     "return": "复查退回",
     "complete": "复查通过",
+    "cancel": "取消任务",
 }
 
 # 任务状态中文名（docs/05 §2.1；done 在任务语境下显示"已完成"，事件对应 archived 显示"已归档"）
@@ -53,6 +58,70 @@ TASK_STATUS_LABELS = {
 
 # 逾期只针对待接收、处理中两类未完成任务（docs/05 §2.2）
 OVERDUE_STATUSES = ("pending_accept", "processing")
+
+# 处置反馈附件：落盘目录、单张上限与支持格式（docs/04 §6/§10）
+FEEDBACK_DIR = SERVER_DIR.parent / "static" / "feedback"
+MAX_FEEDBACK_BYTES = 5 * 1024 * 1024
+
+
+def _detect_feedback_image(data: bytes) -> tuple[str, str] | None:
+    """按魔数识别 JPG/PNG/WebP，返回 (扩展名, MIME)；不信任原始文件名与 Content-Type。"""
+    if data[:3] == b"\xff\xd8\xff":
+        return "jpg", "image/jpeg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png", "image/png"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp", "image/webp"
+    return None
+
+
+def save_feedback_media(db: Session, user: User, task_id: int, data: bytes) -> dict:
+    """上传处置反馈附件（docs/04 §6）：仅承接账号本人在任务处理中可传，不写库不写日志。"""
+    task, _event, _camera = _load_task_scope(db, user, task_id)
+    _require_assignee(task, user)
+    if task.status != "processing":
+        raise AppError(40901, "该任务状态已变更", 409, {"status": task.status})
+    if not data:
+        raise AppError(40001, "附件文件不能为空", 400)
+    if len(data) > MAX_FEEDBACK_BYTES:
+        raise AppError(40001, "附件大小不能超过 5MB", 400)
+    detected = _detect_feedback_image(data)
+    if detected is None:
+        raise AppError(40001, "仅支持 JPG/PNG/WebP 图片", 400)
+    ext, mime = detected
+
+    FEEDBACK_DIR.mkdir(parents=True, exist_ok=True)
+    name = ""
+    for _ in range(5):
+        name = f"{task.task_no}-{uuid.uuid4().hex[:8]}.{ext}"
+        target = FEEDBACK_DIR / name
+        try:
+            with target.open("xb") as fh:
+                fh.write(data)
+            break
+        except FileExistsError:
+            name = ""
+    if not name:
+        raise AppError(50001, "服务器内部错误", 500)
+    return {"path": f"/static/feedback/{name}", "fileSize": len(data), "mimeType": mime}
+
+
+def _validate_feedback_media_paths(task_no: str, media_paths: list[str] | None) -> list[str] | None:
+    """校验反馈提交的附件路径：必须属于本任务、格式安全且磁盘文件真实存在。"""
+    if not media_paths:
+        return None
+    pattern = re.compile(rf"^/static/feedback/{re.escape(task_no)}-[A-Za-z0-9_-]+\.(jpg|png|webp)$")
+    base_dir = FEEDBACK_DIR.resolve()
+    for path in media_paths:
+        if not isinstance(path, str) or not path.strip() or not pattern.match(path):
+            raise AppError(40001, "附件路径不合法或文件不存在，请重新上传", 400)
+        name = path.rsplit("/", 1)[-1]
+        if ".." in name or "/" in name or "\\" in name:
+            raise AppError(40001, "附件路径不合法或文件不存在，请重新上传", 400)
+        target = (FEEDBACK_DIR / name).resolve()
+        if not target.is_relative_to(base_dir) or not target.is_file():
+            raise AppError(40001, "附件路径不合法或文件不存在，请重新上传", 400)
+    return list(media_paths)
 
 
 def _task_status_label(status: str | None) -> str | None:
@@ -387,6 +456,8 @@ def assign_task(db: Session, user: User, payload: CreateTaskIn, ip: str | None) 
         )
     )
     db.commit()
+    realtime_service.publish_event_updated(db, event)
+    realtime_service.publish_task_assigned(db, task, event)
     return {
         "taskId": task_id,
         "taskNo": task.task_no,
@@ -400,7 +471,7 @@ def assign_task(db: Session, user: User, payload: CreateTaskIn, ip: str | None) 
 
 def accept_task(db: Session, user: User, task_id: int, payload: AcceptIn, ip: str | None) -> dict:
     """接单（K1）：任务 pending_accept → processing，事件同步转移，登记实际处理人。"""
-    task, _event, _camera = _load_task_scope(db, user, task_id)
+    task, event, _camera = _load_task_scope(db, user, task_id)
     _require_assignee(task, user)
     staff_id = resolve_staff_id(db, user, payload.staff_id)
     if task.status != "pending_accept":
@@ -448,6 +519,7 @@ def accept_task(db: Session, user: User, task_id: int, payload: AcceptIn, ip: st
         )
     )
     db.commit()
+    realtime_service.publish_event_updated(db, event)
     handler_staff = db.get(Staff, staff_id) if staff_id is not None else None
     return {
         "taskId": task_id,
@@ -496,11 +568,12 @@ def add_progress(db: Session, user: User, task_id: int, payload: ProgressIn, ip:
 
 def submit_feedback(db: Session, user: User, task_id: int, payload: FeedbackIn, ip: str | None) -> dict:
     """提交处置反馈（K4）：写 disposal_feedback，任务与事件同步转 pending_recheck。"""
-    task, _event, _camera = _load_task_scope(db, user, task_id)
+    task, event, _camera = _load_task_scope(db, user, task_id)
     _require_assignee(task, user)
     staff_id = resolve_staff_id(db, user, payload.staff_id)
     if task.status != "processing":
         raise AppError(40901, "该任务状态已变更", 409, {"status": task.status})
+    media_paths = _validate_feedback_media_paths(task.task_no, payload.media_paths)
 
     now = datetime.now()
     result = db.execute(
@@ -525,7 +598,7 @@ def submit_feedback(db: Session, user: User, task_id: int, payload: FeedbackIn, 
         staff_id=staff_id,
         content=payload.content,
         result=payload.result,
-        media_paths=payload.media_paths or None,
+        media_paths=media_paths,
     )
     db.add(feedback)
     db.flush()
@@ -558,6 +631,7 @@ def submit_feedback(db: Session, user: User, task_id: int, payload: FeedbackIn, 
         )
     )
     db.commit()
+    realtime_service.publish_event_updated(db, event)
     return {
         "feedbackId": feedback_id,
         "taskId": task_id,
@@ -569,7 +643,7 @@ def submit_feedback(db: Session, user: User, task_id: int, payload: FeedbackIn, 
 
 def recheck_task(db: Session, user: User, task_id: int, payload: RecheckIn, ip: str | None) -> dict:
     """复查（K5 通过 / K6 退回）：写 event_review(recheck)，联动任务与事件状态。"""
-    task, _event, _camera = _load_task_scope(db, user, task_id)
+    task, event, _camera = _load_task_scope(db, user, task_id)
     staff_id = resolve_staff_id(db, user, payload.staff_id)
     if payload.result == "return" and not payload.note:
         raise AppError(40001, "参数校验失败：退回时必须填写复查意见", 400)
@@ -641,10 +715,81 @@ def recheck_task(db: Session, user: User, task_id: int, payload: RecheckIn, ip: 
         )
     )
     db.commit()
+    realtime_service.publish_event_updated(db, event)
+    if payload.result == "return":
+        realtime_service.publish_task_assigned(db, task, event)
     return {
         "taskId": task_id,
         "status": task_to_status,
         "eventStatus": event_to_status,
         "result": payload.result,
         "reviewId": review_id,
+    }
+
+
+def cancel_task(db: Session, user: User, task_id: int, payload: CancelIn, ip: str | None) -> dict:
+    """取消任务（K2/K7）：任务转 cancelled，事件退回 pending_dispatch（事件转移 T9）。"""
+    task, event, _camera = _load_task_scope(db, user, task_id)
+    staff_id = resolve_staff_id(db, user, payload.staff_id)
+    from_status = task.status
+    if from_status not in ("pending_accept", "processing"):
+        raise AppError(40901, "该任务状态已变更", 409, {"status": from_status})
+
+    result = db.execute(
+        update(DisposalTask)
+        .where(DisposalTask.id == task_id, DisposalTask.status.in_(["pending_accept", "processing"]))
+        .values(status="cancelled")
+    )
+    if result.rowcount == 0:
+        _task_state_error(db, task_id)
+
+    event_result = db.execute(
+        update(Event)
+        .where(Event.id == task.event_id, Event.status == from_status)
+        .values(status="pending_dispatch")
+    )
+    if event_result.rowcount == 0:
+        _event_mismatch_error(db, task_id, task.event_id)
+
+    db.add(
+        TaskProgress(
+            task_id=task_id,
+            operator_id=user.id,
+            staff_id=staff_id,
+            action="cancel",
+            from_status=from_status,
+            to_status="cancelled",
+            content=payload.reason,
+        )
+    )
+    db.add(
+        SystemLog(
+            user_id=user.id,
+            module="task",
+            action="task.cancel",
+            target_type="task",
+            target_id=str(task_id),
+            detail={
+                "fromStatus": from_status,
+                "toStatus": "cancelled",
+                "eventFromStatus": from_status,
+                "eventToStatus": "pending_dispatch",
+                "reason": payload.reason,
+                "taskNo": task.task_no,
+                "eventId": task.event_id,
+            },
+            ip=ip,
+            success=1,
+        )
+    )
+    db.commit()
+    db.refresh(event)
+    realtime_service.publish_event_updated(db, event)
+    return {
+        "taskId": task_id,
+        "taskNo": task.task_no,
+        "status": "cancelled",
+        "eventId": task.event_id,
+        "eventStatus": "pending_dispatch",
+        "reason": payload.reason,
     }

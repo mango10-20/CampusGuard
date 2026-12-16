@@ -1,11 +1,13 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { listTasks } from '@/api/tasks'
+import { useRealtimeStore } from '@/store/realtime'
 import { PRIORITY_LABELS, TASK_STATUS_OPTIONS } from '@/utils/dict'
 import { formatDateTime } from '@/utils/format'
 
 const router = useRouter()
+const realtime = useRealtimeStore()
 
 // 默认展示全部任务，按创建时间倒序（接口默认排序）
 const filters = reactive({ status: '' })
@@ -65,6 +67,13 @@ function statusTagType(status) {
   if (status === 'done') return 'success'
   return 'info'
 }
+
+watch(
+  () => realtime.tasksRevision,
+  () => {
+    loadTasks()
+  }
+)
 
 onMounted(loadTasks)
 </script>

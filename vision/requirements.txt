@@ -1,0 +1,13 @@
+# 算法检测服务依赖说明（复用现有 conda 环境，不安装新包）
+# 环境：D:\software\Anaconda3\envs\torch241_cu124（Python 3.8，torch 2.4.1+cu124）
+# 运行前无需 pip install：以下依赖均已存在于该环境，ultralytics 直接加载本仓库 yolov8/ 源码。
+#
+# 已具备：
+#   ultralytics（本地 F:/校园巡检系统/CampusGuard/yolov8 源码，通过 sys.path 注入）
+#   opencv-python==4.12.0
+#   numpy
+#   PyYAML
+#   requests
+#   imageio-ffmpeg（内置 ffmpeg 可执行文件，用于裁剪事件片段）
+#
+# 业务后端环境 cg-api 不需要以上依赖。

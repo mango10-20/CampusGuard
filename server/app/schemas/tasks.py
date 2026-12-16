@@ -71,9 +71,26 @@ class FeedbackIn(CamelModel):
         if len(value) > 9:
             raise ValueError("附件最多 9 个")
         for path in value:
+            if not isinstance(path, str) or not path.strip():
+                raise ValueError("附件路径不能为空")
             if len(path) > 255:
                 raise ValueError("附件路径最多 255 个字符")
         return value
+
+
+class CancelIn(CamelModel):
+    """取消任务（POST /tasks/{id}/cancel）：取消原因去空白后 1–200 字。"""
+
+    staff_id: int | None = None
+    reason: str
+
+    @field_validator("reason")
+    @classmethod
+    def check_reason(cls, value: str) -> str:
+        text = (value or "").strip()
+        if not text or len(text) > 200:
+            raise ValueError("取消原因长度需为 1–200 个字符")
+        return text
 
 
 class RecheckIn(CamelModel):

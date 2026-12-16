@@ -21,3 +21,76 @@ a {
   color: inherit;
   text-decoration: none;
 }
+
+/* 统计报表打印：只输出 .print-report，隐藏布局壳与所有交互区（零依赖，浏览器另存 PDF） */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  /* 侧栏与顶栏不进打印结果 */
+  .layout-aside,
+  .layout-header {
+    display: none !important;
+  }
+
+  .layout-main {
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  /* 统计页的筛选、错误提示、指标卡、图表全部隐藏；打印区块由全局样式显示 */
+  .stats-page > .panel,
+  .stats-page > .el-alert,
+  .stats-page > .metric-cards,
+  .stats-page > .chart-grid {
+    display: none !important;
+  }
+
+  .print-report {
+    display: block !important;
+    color: #000000;
+    font-size: 12pt;
+  }
+
+  .print-report h1 {
+    margin: 0 0 6pt;
+    font-size: 18pt;
+    text-align: center;
+  }
+
+  .print-report h2 {
+    margin: 14pt 0 6pt;
+    font-size: 13pt;
+  }
+
+  .print-range {
+    margin: 0 0 8pt;
+    text-align: center;
+  }
+
+  .print-report table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 8pt;
+  }
+
+  .print-report th,
+  .print-report td {
+    border: 1px solid #666666;
+    padding: 4pt 8pt;
+    text-align: left;
+    font-size: 10.5pt;
+  }
+
+  .print-report th {
+    background: #f2f2f2;
+  }
+
+  .print-empty {
+    text-align: center;
+    color: #555555;
+  }
+}

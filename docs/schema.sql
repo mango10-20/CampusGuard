@@ -221,6 +221,7 @@ CREATE TABLE `detection_rule` (
 CREATE TABLE `event` (
   `id`               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `event_no`         VARCHAR(32)  NOT NULL COMMENT 'AL-yyyymmdd-nnnn',
+  `event_key`        VARCHAR(160) DEFAULT NULL COMMENT '算法去重键，同一 key 仅在事件未结束期间唯一',
   `camera_id`        INT UNSIGNED NOT NULL,
   `region_id`        INT UNSIGNED DEFAULT NULL,
   `rule_id`          INT UNSIGNED DEFAULT NULL,
@@ -243,6 +244,7 @@ CREATE TABLE `event` (
   KEY `idx_event_time` (`start_time`),
   KEY `idx_event_type` (`event_type`),
   KEY `idx_event_rule` (`rule_id`),
+  KEY `idx_event_key` (`event_key`),
   CONSTRAINT `fk_event_camera`  FOREIGN KEY (`camera_id`)        REFERENCES `camera` (`id`)        ON DELETE RESTRICT,
   CONSTRAINT `fk_event_region`  FOREIGN KEY (`region_id`)        REFERENCES `detection_region` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_event_rule`    FOREIGN KEY (`rule_id`)          REFERENCES `detection_rule` (`id`) ON DELETE SET NULL,
@@ -319,7 +321,7 @@ CREATE TABLE `task_progress` (
   `task_id`     BIGINT UNSIGNED NOT NULL,
   `operator_id` BIGINT UNSIGNED NOT NULL COMMENT '登录账号',
   `staff_id`    BIGINT UNSIGNED DEFAULT NULL COMMENT '实际操作人；岗位账号必填',
-  `action`      VARCHAR(16)  NOT NULL COMMENT 'create/accept/start/note/submit/return/complete',
+  `action`      VARCHAR(16)  NOT NULL COMMENT 'create/accept/start/note/submit/return/complete/cancel',
   `from_status` VARCHAR(16)  DEFAULT NULL,
   `to_status`   VARCHAR(16)  DEFAULT NULL,
   `content`     VARCHAR(500) DEFAULT NULL,
@@ -436,7 +438,7 @@ INSERT INTO `camera` (`code`, `name`, `area_id`, `scene`, `source_type`, `source
 ('CAM-06', '校门东侧 单行通道',       6, 'gate',       1, 'media/cam06.mp4', 'media/cam06_detect.mp4', 25, 1);
 
 INSERT INTO `model_version` (`name`, `model_type`, `version`, `weights_path`, `classes`, `imgsz`, `is_active`, `trained_at`) VALUES
-('YOLOv8s 通用目标检测', 'general', 'coco-v1', 'yolov8/weights/yolov8s.pt',
+('YOLOv8s 通用目标检测', 'general', 'coco-v1', 'yolov8/yolov8s.pt',
  JSON_ARRAY('person','bicycle','car','motorcycle','bus','truck'), 640, 1, NULL),
 ('校园安全专项检测', 'special', 'v1.0', 'yolov8/runs/campus_safety_5cls/weights/best.pt',
  JSON_ARRAY('cloud','fall','fire','flame','smoke'), 640, 1, '2026-12-13 17:22:00');

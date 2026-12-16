@@ -1,13 +1,13 @@
 """任务路由（/api/v1/tasks*）：只做参数校验与调用，规则在 services。"""
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import require_permissions
 from app.core.responses import ok
 from app.models.user import User
-from app.schemas.tasks import AcceptIn, CreateTaskIn, FeedbackIn, ProgressIn, RecheckIn
+from app.schemas.tasks import AcceptIn, CancelIn, CreateTaskIn, FeedbackIn, ProgressIn, RecheckIn
 from app.services import tasks as task_service
 
 router = APIRouter(tags=["tasks"])
@@ -85,6 +85,19 @@ def add_task_progress(
     return ok(task_service.add_progress(db, current_user, task_id, body, _client_ip(request)))
 
 
+@router.post("/tasks/{task_id}/feedback/media")
+async def upload_feedback_media(
+    task_id: int,
+    request: Request,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permissions("task:handle")),
+):
+    """上传处置反馈附件（docs/04 §6）：单文件 multipart 字段 file，仅承接账号处理中可传。"""
+    data = await file.read(task_service.MAX_FEEDBACK_BYTES + 1)
+    return ok(task_service.save_feedback_media(db, current_user, task_id, data))
+
+
 @router.post("/tasks/{task_id}/feedback")
 def submit_task_feedback(
     task_id: int,
@@ -107,3 +120,15 @@ def recheck_task(
 ):
     """复查（K5/K6）：通过归档 / 退回处理中。"""
     return ok(task_service.recheck_task(db, current_user, task_id, body, _client_ip(request)))
+
+
+@router.post("/tasks/{task_id}/cancel")
+def cancel_task(
+    task_id: int,
+    body: CancelIn,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permissions("task:dispatch")),
+):
+    """取消任务（K2/K7）：任务转已取消、事件退回待派发，原因必填。"""
+    return ok(task_service.cancel_task(db, current_user, task_id, body, _client_ip(request)))

@@ -1,13 +1,35 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/store/auth'
+import { useRealtimeStore } from '@/store/realtime'
 import { MENU_ROUTES } from '@/router/menu'
 import { ACCOUNT_TYPE_LABELS, areaName, roleNames } from '@/utils/dict'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const realtime = useRealtimeStore()
+
+function badgeFor(item) {
+  if (item.name === 'events') return realtime.pendingEventCount
+  if (item.name === 'tasks') return realtime.taskUnreadCount
+  return 0
+}
+
+onMounted(() => {
+  if (auth.token) realtime.connect()
+})
+onBeforeUnmount(() => {
+  realtime.disconnect()
+})
+watch(
+  () => route.path,
+  (p) => {
+    if (p === '/tasks' || p.startsWith('/tasks/')) realtime.clearTaskUnread()
+  },
+  { immediate: true }
+)
 
 // 侧栏菜单：按当前账号权限点过滤，登录即可见的项 permission 为 null
 const visibleMenus = computed(() =>
@@ -58,7 +80,13 @@ function goPassword() {
       </div>
       <el-menu :default-active="activeMenu" router class="layout-menu">
         <el-menu-item v-for="item in visibleMenus" :key="item.path" :index="item.path">
-          {{ item.title }}
+          <span class="menu-title">{{ item.title }}</span>
+          <span
+            v-if="badgeFor(item) > 0"
+            class="menu-badge"
+            :data-count="badgeFor(item)"
+            :title="`${badgeFor(item)} 条未处理`"
+          ></span>
         </el-menu-item>
       </el-menu>
     </el-aside>
@@ -159,6 +187,33 @@ function goPassword() {
   background: #e8f0ff;
   color: #1f5eff;
   font-weight: 600;
+}
+
+.menu-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  margin-left: 6px;
+  border-radius: 9px;
+  background: #f56c6c;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.menu-badge::after {
+  content: attr(data-count);
 }
 
 .layout-body {

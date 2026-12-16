@@ -77,7 +77,8 @@ export const PROGRESS_ACTION_LABELS = {
   note: '进度备注',
   submit: '提交反馈',
   return: '复查退回',
-  complete: '复查通过'
+  complete: '复查通过',
+  cancel: '取消任务'
 }
 
 // 日志模块与动作中文名（与后端 /logs 返回的 moduleLabel/actionLabel 保持一致，用于筛选与兜底）
@@ -95,11 +96,13 @@ export const LOG_ACTION_LABELS = {
   'auth.logout': '退出登录',
   'auth.password_change': '修改密码',
   'event.review': '事件复核',
+  'event.history_query': '历史事件查询',
   'task.assign': '人工指派',
   'task.accept': '接单',
   'task.progress': '追加进度',
   'task.feedback': '提交处置反馈',
-  'task.recheck': '复查'
+  'task.recheck': '复查',
+  'task.cancel': '取消任务'
 }
 
 // 配置域字典（检测范围类型、模型类型与配置动作；与 docs/04 §4、后端 /logs 一致）
@@ -126,5 +129,14 @@ Object.assign(LOG_ACTION_LABELS, {
   'region.delete': '删除检测范围',
   'rule.create': '新增规则',
   'rule.update': '修改规则',
-  'rule.delete': '删除规则'
+  'rule.delete': '删除规则',
+  // 账号与人员管理（与后端 logs.ACTION_LABELS 的 account 模块一致）
+  'user.create': '新增账号',
+  'user.update': '修改账号',
+  'user.status': '启用/停用账号',
+  'user.reset_password': '重置密码',
+  'user.delete': '删除账号',
+  'staff.create': '新增人员',
+  'staff.update': '修改人员',
+  'staff.status': '启用/停用人员'
 })

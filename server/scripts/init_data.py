@@ -1,4 +1,4 @@
-"""初始化登录账号：admin 个人账号 + 6 个区域岗位账号。
+"""初始化登录账号：admin + admin01 两个个人账号 + 6 个区域岗位账号。
 
 用法（在 server/ 目录下）：python scripts/init_data.py
 幂等：已存在的 username 直接跳过，不覆盖已修改的密码与角色。
@@ -63,7 +63,18 @@ def ensure_accounts(session: Session) -> tuple[list[str], list[str]]:
             "staff_id": 1,
             "dept": "保卫处 · 信息科",
             "role_code": "admin",
-        }
+        },
+        # 第二个个人管理员账号（与 admin 均绑定 staff_id=1 张伟，见 docs/04 §3 示例）
+        {
+            "username": "admin01",
+            "password": ADMIN_PASSWORD,
+            "real_name": "张伟",
+            "account_type": "personal",
+            "area_id": None,
+            "staff_id": 1,
+            "dept": "保卫处 · 信息科",
+            "role_code": "admin",
+        },
     ]
     for area_id, username in POST_ACCOUNTS.items():
         area = areas.get(area_id)

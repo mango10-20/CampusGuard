@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 900" width="1000" height="900" font-family="'PingFang SC','Microsoft YaHei',Arial,sans-serif" role="img">
+  <title>UC-06 处置任务自动派发 · 活动图</title>
+  <desc>复核有效后按摄像头所属区域路由，三条件命中生成任务并推送，未命中按原因进入待派发，已存在未完成任务则拒绝。</desc>
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#5a6b86" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1000" height="900" fill="#ffffff"/>
+  <text x="500" y="36" text-anchor="middle" font-size="17" font-weight="600" fill="#16305c">UC-06 处置任务自动派发 · 活动图</text>
+  <text x="500" y="56" text-anchor="middle" font-size="12" fill="#7b8aa3">复核有效 → 按区域路由 → 命中派发 / 未命中待派发</text>
+
+  <circle cx="500" cy="92" r="12" fill="#1f5eff"/>
+  <line x1="500" y1="104" x2="500" y2="124" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <rect x="370" y="126" width="260" height="42" rx="21" fill="#eef3ff" stroke="#1f5eff" stroke-width="1"/>
+  <text x="500" y="147" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#16305c">复核有效（UC-04）</text>
+  <line x1="500" y1="168" x2="500" y2="196" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <rect x="360" y="198" width="280" height="42" rx="21" fill="#eef3ff" stroke="#1f5eff" stroke-width="1"/>
+  <text x="500" y="219" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#16305c">事件.camera_id → 摄像头.area_id</text>
+  <line x1="500" y1="240" x2="500" y2="268" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <polygon points="500,272 660,322 500,372 340,322" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
+  <text x="500" y="316" text-anchor="middle" font-size="12" fill="#5a4b16">三条件同时满足？</text>
+  <text x="500" y="334" text-anchor="middle" font-size="11" fill="#7a6822">已归属区域 · 区域启用 · 有启用岗位账号</text>
+
+  <line x1="660" y1="322" x2="756" y2="322" stroke="#b85450" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <text x="700" y="314" text-anchor="middle" font-size="11.5" fill="#b85450">否</text>
+  <line x1="500" y1="372" x2="500" y2="404" stroke="#1a7f5a" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <text x="516" y="392" font-size="11.5" fill="#1a7f5a">是</text>
+
+  <rect x="740" y="292" width="230" height="60" rx="8" fill="#fdecea" stroke="#b85450" stroke-width="1"/>
+  <text x="855" y="314" text-anchor="middle" font-size="12" fill="#8c1d18">事件 → pending_dispatch</text>
+  <text x="855" y="334" text-anchor="middle" font-size="11" fill="#8c1d18">no_area / area_disabled /</text>
+  <text x="855" y="348" text-anchor="middle" font-size="11" fill="#8c1d18">no_post_account</text>
+  <line x1="855" y1="352" x2="855" y2="386" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <rect x="740" y="388" width="230" height="42" rx="8" fill="#f5f5f5" stroke="#5a6b86" stroke-width="1"/>
+  <text x="855" y="409" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">推 task.unassigned 给管理员</text>
+  <line x1="855" y1="430" x2="855" y2="466" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <rect x="740" y="468" width="230" height="42" rx="8" fill="#f5f5f5" stroke="#5a6b86" stroke-width="1"/>
+  <text x="855" y="489" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">管理员人工指派（例外）</text>
+  <polyline points="740,489 700,489 700,566 674,566" fill="none" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <polygon points="500,410 632,458 500,506 368,458" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
+  <text x="500" y="454" text-anchor="middle" font-size="12" fill="#5a4b16">已有未完成任务？</text>
+  <text x="500" y="472" text-anchor="middle" font-size="11" fill="#7a6822">待接收 / 处理中 / 待复查</text>
+  <line x1="368" y1="458" x2="300" y2="458" stroke="#b85450" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <text x="334" y="450" text-anchor="middle" font-size="11.5" fill="#b85450">是</text>
+  <rect x="90" y="436" width="206" height="44" rx="8" fill="#fdecea" stroke="#b85450" stroke-width="1"/>
+  <text x="193" y="458" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#8c1d18">40901 拒绝重复派发</text>
+
+  <line x1="500" y1="506" x2="500" y2="536" stroke="#1a7f5a" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <text x="516" y="524" font-size="11.5" fill="#1a7f5a">否</text>
+
+  <rect x="330" y="538" width="340" height="56" rx="8" fill="#eef3ff" stroke="#1f5eff" stroke-width="1"/>
+  <text x="500" y="558" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#16305c">生成处置任务 + task_progress(create)</text>
+  <text x="500" y="578" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5a6b86">assignee = 该区域启用岗位账号</text>
+  <line x1="500" y1="594" x2="500" y2="624" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <rect x="330" y="626" width="340" height="42" rx="21" fill="#eef3ff" stroke="#1f5eff" stroke-width="1"/>
+  <text x="500" y="647" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#16305c">事件 → pending_accept · 写日志</text>
+  <line x1="500" y1="668" x2="500" y2="698" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <rect x="330" y="700" width="340" height="42" rx="21" fill="#eaf6f7" stroke="#2f8f9d" stroke-width="1"/>
+  <text x="500" y="721" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#17545e">推 task.assigned 给承接账号</text>
+  <line x1="500" y1="742" x2="500" y2="772" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <circle cx="500" cy="786" r="12" fill="none" stroke="#1f5eff" stroke-width="2"/>
+  <circle cx="500" cy="786" r="7" fill="#1f5eff"/>
+
+  <text x="40" y="874" font-size="11.5" fill="#5a6b86">说明：任务由服务端按规则生成（标题/内容/优先级/截止时间），主路径零人工；待派发仅是例外分支。</text>
+</svg>

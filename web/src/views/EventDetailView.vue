@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getEvent, getEventTimeline, reviewEvent } from '@/api/events'
@@ -7,12 +7,20 @@ import { assignTask } from '@/api/tasks'
 import { listUsers } from '@/api/users'
 import StaffSelectDialog from '@/components/StaffSelectDialog.vue'
 import { useAuthStore } from '@/store/auth'
+import { useRealtimeStore } from '@/store/realtime'
 import { ACCOUNT_TYPE_LABELS, areaName, DISPATCH_REASON_LABELS, EVENT_LEVEL_LABELS } from '@/utils/dict'
 import { formatDateTime } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const realtime = useRealtimeStore()
+
+// 从历史事件查询进入时，返回按钮回到 /history；默认仍回事件列表
+const fromHistory = computed(() => route.query.from === 'history')
+function goBack() {
+  router.push(fromHistory.value ? '/history' : '/events')
+}
 
 const loading = ref(false)
 const errorText = ref('')
@@ -191,20 +199,27 @@ async function submitReview(result, staffId) {
   }
 }
 
+watch(
+  () => realtime.eventsRevision,
+  () => {
+    loadDetail()
+  }
+)
+
 onMounted(loadDetail)
 </script>
 
 <template>
   <div class="detail-page">
     <div class="detail-toolbar">
-      <el-button size="small" @click="router.push('/events')">← 返回列表</el-button>
+      <el-button size="small" @click="goBack">{{ fromHistory ? '← 返回历史查询' : '← 返回列表' }}</el-button>
     </div>
 
     <el-alert v-if="errorText" :title="errorText" type="error" show-icon :closable="false" />
 
     <section v-else-if="notFound" class="panel">
       <el-empty description="资源不存在">
-        <el-button type="primary" @click="router.push('/events')">返回列表</el-button>
+        <el-button type="primary" @click="goBack">{{ fromHistory ? '返回历史查询' : '返回列表' }}</el-button>
       </el-empty>
     </section>
 

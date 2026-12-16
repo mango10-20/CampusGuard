@@ -14,6 +14,7 @@ class Event(Base):
 
     id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
     event_no: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    event_key: Mapped[str | None] = mapped_column(String(160), nullable=True)
     camera_id: Mapped[int] = mapped_column(
         INTEGER(unsigned=True), ForeignKey("camera.id", ondelete="RESTRICT"), nullable=False
     )

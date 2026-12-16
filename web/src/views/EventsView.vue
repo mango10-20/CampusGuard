@@ -1,7 +1,8 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { listEvents } from '@/api/events'
+import { useRealtimeStore } from '@/store/realtime'
 import {
   EVENT_LEVEL_LABELS,
   EVENT_LEVEL_OPTIONS,
@@ -11,6 +12,7 @@ import {
 import { formatDateTime } from '@/utils/format'
 
 const router = useRouter()
+const realtime = useRealtimeStore()
 
 // 默认展示待复核事件（UC-03）
 const filters = reactive({ status: 'pending', eventType: '', level: '', keyword: '', dateRange: [] })
@@ -88,6 +90,13 @@ function statusTagType(status) {
   if (status === 'archived') return 'success'
   return 'info'
 }
+
+watch(
+  () => realtime.eventsRevision,
+  () => {
+    loadEvents()
+  }
+)
 
 onMounted(loadEvents)
 </script>

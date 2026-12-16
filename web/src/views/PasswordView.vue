@@ -1,12 +1,16 @@
 <script setup>
-import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { changePassword } from '@/api/auth'
 import { useAuthStore } from '@/store/auth'
 
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+
+// 被重置密码（mustChangePwd=true）或守卫强制跳转时，顶部显示提示条
+const forcedHint = computed(() => route.query.forced === '1' || auth.user?.mustChangePwd === true)
 
 const formRef = ref(null)
 const form = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
@@ -80,6 +84,15 @@ async function handleSubmit() {
     <div class="password-panel">
       <div class="panel-title">修改密码</div>
       <div class="panel-sub">修改成功后需使用新密码重新登录</div>
+
+      <el-alert
+        v-if="forcedHint"
+        title="密码已重置，请先修改密码后再继续使用系统"
+        type="warning"
+        show-icon
+        :closable="false"
+        class="password-alert"
+      />
 
       <el-alert
         v-if="errorMessage"

@@ -1,16 +1,19 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   acceptTask,
   addTaskProgress,
+  cancelTask,
   getTask,
   recheckTask,
-  submitTaskFeedback
+  submitTaskFeedback,
+  uploadFeedbackMedia
 } from '@/api/tasks'
 import StaffSelectDialog from '@/components/StaffSelectDialog.vue'
 import { useAuthStore } from '@/store/auth'
+import { useRealtimeStore } from '@/store/realtime'
 import {
   EVENT_LEVEL_LABELS,
   PRIORITY_LABELS,
@@ -21,6 +24,7 @@ import { formatDateTime } from '@/utils/format'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const realtime = useRealtimeStore()
 
 const loading = ref(false)
 const errorText = ref('')
@@ -31,7 +35,12 @@ const submitting = ref(false)
 const progressContent = ref('')
 const feedbackContent = ref('')
 const feedbackResult = ref('')
+const feedbackFiles = ref([])
+let feedbackFileSeed = 0
 const recheckNote = ref('')
+
+const cancelDialogVisible = ref(false)
+const cancelReason = ref('')
 
 const staffDialogVisible = ref(false)
 const pendingAction = ref('')
@@ -51,6 +60,15 @@ const canHandle = computed(
 )
 const canRecheck = computed(
   () => task.value?.status === 'pending_recheck' && auth.hasPermission('task:recheck')
+)
+const canCancel = computed(
+  () =>
+    (task.value?.status === 'pending_accept' || task.value?.status === 'processing') &&
+    auth.hasPermission('task:dispatch')
+)
+const uploadingCount = computed(() => feedbackFiles.value.filter((item) => item.status === 'uploading').length)
+const mediaPaths = computed(() =>
+  feedbackFiles.value.filter((item) => item.status === 'success' && item.path).map((item) => item.path)
 )
 
 // 没有可执行操作时展示当前状态提示
@@ -155,8 +173,76 @@ async function submitProgress() {
   }
 }
 
+const ALLOWED_FEEDBACK_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_FEEDBACK_SIZE = 5 * 1024 * 1024
+const MAX_FEEDBACK_COUNT = 9
+
+function isAllowedFeedbackFile(file) {
+  const typeOk = ALLOWED_FEEDBACK_TYPES.includes(file.type)
+  const extOk = /\.(jpe?g|png|webp)$/i.test(file.name || '')
+  return typeOk || (!file.type && extOk)
+}
+
+function releaseFeedbackFile(item) {
+  if (item?.url?.startsWith('blob:')) URL.revokeObjectURL(item.url)
+}
+
+async function onFeedbackFileChange(uploadFile) {
+  const file = uploadFile?.raw
+  if (!file) return
+  if (!isAllowedFeedbackFile(file)) {
+    ElMessage.warning('仅支持 JPG/PNG/WebP 图片')
+    return
+  }
+  if (file.size > MAX_FEEDBACK_SIZE) {
+    ElMessage.warning('单张附件不能超过 5MB')
+    return
+  }
+  if (feedbackFiles.value.length >= MAX_FEEDBACK_COUNT) {
+    ElMessage.warning('附件最多 9 个')
+    return
+  }
+  const uid = `feedback-file-${++feedbackFileSeed}`
+  feedbackFiles.value.push({
+    uid,
+    name: file.name,
+    status: 'uploading',
+    url: URL.createObjectURL(file),
+    path: ''
+  })
+  try {
+    const data = await uploadFeedbackMedia(task.value.id, file)
+    const current = feedbackFiles.value.find((item) => item.uid === uid)
+    if (!current) return
+    releaseFeedbackFile(current)
+    current.url = data.path
+    current.path = data.path
+    current.status = 'success'
+  } catch (e) {
+    const failed = feedbackFiles.value.find((item) => item.uid === uid)
+    if (failed) releaseFeedbackFile(failed)
+    feedbackFiles.value = feedbackFiles.value.filter((item) => item.uid !== uid)
+    const tip = e?.message && e?.httpStatus && e.httpStatus < 500 ? e.message : '附件上传失败，请稍后重试'
+    ElMessage.error(tip)
+  }
+}
+
+function removeFeedbackFile(item) {
+  releaseFeedbackFile(item)
+  feedbackFiles.value = feedbackFiles.value.filter((entry) => entry.uid !== item.uid)
+}
+
+function clearFeedbackFiles() {
+  feedbackFiles.value.forEach(releaseFeedbackFile)
+  feedbackFiles.value = []
+}
+
 function clickFeedback() {
   if (!canHandle.value || submitting.value) return
+  if (uploadingCount.value > 0) {
+    ElMessage.warning('附件上传中，请稍候')
+    return
+  }
   if (!feedbackContent.value.trim()) {
     ElMessage.warning('请填写现场情况说明')
     return
@@ -177,10 +263,12 @@ async function doFeedback(staffId) {
     const result = feedbackResult.value.trim()
     if (result) payload.result = result
     if (staffId !== null && staffId !== undefined) payload.staffId = staffId
+    if (mediaPaths.value.length) payload.mediaPaths = mediaPaths.value
     await submitTaskFeedback(task.value.id, payload)
     ElMessage.success('已提交处置反馈，等待复查')
     feedbackContent.value = ''
     feedbackResult.value = ''
+    clearFeedbackFiles()
     await loadTask()
   } catch (e) {
     await handleActionError(e)
@@ -222,6 +310,34 @@ async function doRecheck(result, staffId) {
   }
 }
 
+function clickCancel() {
+  if (!canCancel.value || submitting.value) return
+  cancelReason.value = ''
+  cancelDialogVisible.value = true
+}
+
+async function confirmCancel() {
+  if (submitting.value) return
+  const reason = cancelReason.value.trim()
+  if (!reason) {
+    ElMessage.warning('请填写取消原因')
+    return
+  }
+  submitting.value = true
+  try {
+    await cancelTask(task.value.id, { reason })
+    ElMessage.success('任务已取消，事件已回到待派发')
+    cancelDialogVisible.value = false
+    cancelReason.value = ''
+    await loadTask()
+  } catch (e) {
+    if (e?.code === 40901) cancelDialogVisible.value = false
+    await handleActionError(e)
+  } finally {
+    submitting.value = false
+  }
+}
+
 function onStaffConfirm(staff) {
   const action = pendingAction.value
   pendingAction.value = ''
@@ -248,6 +364,13 @@ function statusTagType(status) {
 function goEvent() {
   if (task.value?.event) router.push(`/events/${task.value.event.id}`)
 }
+
+watch(
+  () => [realtime.tasksRevision, realtime.eventsRevision],
+  () => {
+    loadTask()
+  }
+)
 
 onMounted(loadTask)
 </script>
@@ -356,6 +479,35 @@ onMounted(loadTask)
           placeholder="处置结果（选填，如：已现场处置）"
           class="form-input"
         />
+        <div class="upload-block">
+          <div class="upload-row">
+            <el-upload
+              class="feedback-upload"
+              :show-file-list="false"
+              :auto-upload="false"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              :on-change="onFeedbackFileChange"
+            >
+              <el-button :disabled="submitting">选择图片</el-button>
+            </el-upload>
+            <span class="upload-hint">选填，最多 9 张，支持 JPG/PNG/WebP，单张不超过 5MB</span>
+          </div>
+          <div v-if="feedbackFiles.length" class="upload-list">
+            <div v-for="item in feedbackFiles" :key="item.uid" class="upload-item">
+              <img v-if="item.url" :src="item.url" class="upload-thumb" :alt="item.name" />
+              <div class="upload-meta">
+                <span class="upload-name">{{ item.name }}</span>
+                <div class="upload-actions">
+                  <span v-if="item.status === 'uploading'" class="upload-status">上传中…</span>
+                  <el-button v-else link type="danger" size="small" @click="removeFeedbackFile(item)">
+                    移除
+                  </el-button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
         <el-button
           type="primary"
           :loading="submitting"
@@ -399,6 +551,14 @@ onMounted(loadTask)
             退回
           </el-button>
         </div>
+      </section>
+
+      <section v-if="canCancel" class="panel action-panel">
+        <div class="panel-title">取消任务</div>
+        <div class="panel-sub">取消后任务标记为已取消，事件回到待派发，可由管理员重新指派</div>
+        <el-button type="danger" plain :disabled="submitting" @click="clickCancel">
+          取消任务
+        </el-button>
       </section>
 
       <section class="panel">
@@ -506,6 +666,21 @@ onMounted(loadTask)
       title="选择当班值守人"
       @confirm="onStaffConfirm"
     />
+
+    <el-dialog v-model="cancelDialogVisible" title="取消任务" width="460px" append-to-body>
+      <el-input
+        v-model="cancelReason"
+        type="textarea"
+        :rows="3"
+        maxlength="200"
+        show-word-limit
+        placeholder="取消原因（必填，最多 200 字）"
+      />
+      <template #footer>
+        <el-button @click="cancelDialogVisible = false">返回</el-button>
+        <el-button type="danger" :loading="submitting" @click="confirmCancel">确认取消</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -573,6 +748,71 @@ onMounted(loadTask)
 
 .form-input {
   margin-bottom: 12px;
+}
+
+.upload-block {
+  margin-bottom: 12px;
+}
+
+.upload-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.upload-hint {
+  font-size: 12px;
+  color: #7b8aa3;
+}
+
+.upload-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.upload-item {
+  width: 118px;
+  border: 1px solid #e6ebf2;
+  border-radius: 8px;
+  padding: 6px;
+  background: #f8fbff;
+}
+
+.upload-thumb {
+  width: 104px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+  background: #eef3fa;
+}
+
+.upload-meta {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.upload-name {
+  font-size: 12px;
+  color: #334258;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upload-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+
+.upload-status {
+  color: #7b8aa3;
 }
 
 .action-buttons {

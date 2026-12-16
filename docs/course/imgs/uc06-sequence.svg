@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 920" width="1080" height="920" font-family="'PingFang SC','Microsoft YaHei',Arial,sans-serif" role="img">
+  <title>UC-06 处置任务自动派发 · 顺序图</title>
+  <desc>复核人提交有效复核后，业务服务按区域路由并在同事务生成任务、更新事件，随后向承接岗位账号推送派发通知；未命中路由则通知管理员人工指派。</desc>
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#5a6b86" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1080" height="920" fill="#ffffff"/>
+  <text x="540" y="36" text-anchor="middle" font-size="17" font-weight="600" fill="#16305c">UC-06 处置任务自动派发 · 顺序图</text>
+  <text x="540" y="56" text-anchor="middle" font-size="12" fill="#7b8aa3">复核人 → 业务服务 → 数据库 → 承接账号</text>
+
+  <rect x="36" y="80" width="150" height="52" rx="8" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
+  <text x="111" y="101" text-anchor="middle" font-size="13" font-weight="600" fill="#7a5600">复核人</text>
+  <text x="111" y="119" text-anchor="middle" font-size="11" fill="#8a6a26">岗位账号 + 值守人</text>
+  <rect x="236" y="80" width="150" height="52" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
+  <text x="311" y="101" text-anchor="middle" font-size="13" font-weight="600" fill="#2c5a1f">复核服务</text>
+  <text x="311" y="119" text-anchor="middle" font-size="11" fill="#4a7a38">event:review</text>
+  <rect x="436" y="80" width="150" height="52" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
+  <text x="511" y="101" text-anchor="middle" font-size="13" font-weight="600" fill="#1c4584">派发服务</text>
+  <text x="511" y="119" text-anchor="middle" font-size="11" fill="#41628f">按区域自动路由</text>
+  <rect x="636" y="80" width="150" height="52" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+  <text x="711" y="101" text-anchor="middle" font-size="13" font-weight="600" fill="#5b3a6b">数据库</text>
+  <text x="711" y="119" text-anchor="middle" font-size="11" fill="#73588a">事件 / 区域 / 任务</text>
+  <rect x="836" y="80" width="150" height="52" rx="8" fill="#eaf6f7" stroke="#2f8f9d" stroke-width="1"/>
+  <text x="911" y="101" text-anchor="middle" font-size="13" font-weight="600" fill="#17545e">承接岗位账号</text>
+  <text x="911" y="119" text-anchor="middle" font-size="11" fill="#3d7b86">该区域值守</text>
+
+  <g stroke="#b9c4d4" stroke-width="1" stroke-dasharray="4 4">
+    <line x1="111" y1="132" x2="111" y2="852"/><line x1="311" y1="132" x2="311" y2="852"/>
+    <line x1="511" y1="132" x2="511" y2="852"/><line x1="711" y1="132" x2="711" y2="852"/>
+    <line x1="911" y1="132" x2="911" y2="852"/>
+  </g>
+
+  <g font-size="12" fill="#1f2328">
+    <line x1="111" y1="166" x2="311" y2="166" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    <text x="211" y="160" text-anchor="middle">1 提交复核 valid + staffId</text>
+
+    <line x1="311" y1="212" x2="711" y2="212" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    <text x="511" y="206" text-anchor="middle">2 条件更新事件（仍为 pending）</text>
+
+    <line x1="311" y1="258" x2="511" y2="258" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    <text x="411" y="252" text-anchor="middle">3 触发自动派发（eventId）</text>
+
+    <line x1="511" y1="304" x2="711" y2="304" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    <text x="611" y="298" text-anchor="middle">4 查 area_id 与启用岗位账号</text>
+    <line x1="711" y1="344" x2="511" y2="344" stroke="#5a6b86" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrowhead)"/>
+    <text x="611" y="338" text-anchor="middle">5 返回路由结果</text>
+
+    <line x1="511" y1="390" x2="711" y2="390" stroke="#5a6b86" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    <text x="611" y="384" text-anchor="middle">6 同事务：建任务 + 进度 + 事件 pending_accept</text>
+
+    <line x1="511" y1="436" x2="911" y2="436" stroke="#2f8f9d" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    <text x="711" y="430" text-anchor="middle" fill="#17545e">7 推送 task.assigned</text>
+
+    <line x1="511" y1="482" x2="311" y2="482" stroke="#5a6b86" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrowhead)"/>
+    <text x="411" y="476" text-anchor="middle">8 返回派发结果（taskNo/承接人/截止时间）</text>
+    <line x1="311" y1="528" x2="111" y2="528" stroke="#5a6b86" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrowhead)"/>
+    <text x="211" y="522" text-anchor="middle">9 提示复核完成</text>
+  </g>
+
+  <rect x="236" y="566" width="608" height="96" rx="8" fill="#fdecea" stroke="#b85450" stroke-width="1"/>
+  <text x="252" y="590" font-size="12.5" font-weight="600" fill="#8c1d18">未命中路由（no_area / area_disabled / no_post_account）</text>
+  <text x="252" y="614" font-size="12" fill="#8c1d18">6' 事件 → pending_dispatch，不生成任务；7' 推 task.unassigned 给具 task:dispatch 的管理员</text>
+  <text x="252" y="638" font-size="12" fill="#8c1d18">管理员在任务中心人工指派 → 生成任务 → 事件 pending_accept → 推 task.assigned</text>
+  <text x="252" y="656" font-size="11" fill="#a35650">重复派发（已有未完成任务）返回 40901，整段事务不落库。</text>
+
+  <text x="40" y="892" font-size="11.5" fill="#5a6b86">说明：岗位账号操作须携带 staffId（40001）；任务与事件条件更新在同一事务内，任一处 0 行即回滚。</text>
+</svg>

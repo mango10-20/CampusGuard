@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 800" width="1240" height="800" font-family="'PingFang SC','Microsoft YaHei',Arial,sans-serif" role="img">
+  <title>CampusGuard 系统用例图</title>
+  <desc>按系统管理员、安保人员、普通查看三个角色分区，展示 UC-01 至 UC-14 共 14 个用例的归属。</desc>
+  <rect x="0" y="0" width="1240" height="800" fill="#ffffff"/>
+  <text x="620" y="36" text-anchor="middle" font-size="17" font-weight="600" fill="#16305c">CampusGuard 系统用例图</text>
+  <text x="620" y="56" text-anchor="middle" font-size="12" fill="#7b8aa3">UC-01 ~ UC-14 · 按角色分区</text>
+
+  <rect x="28" y="70" width="1184" height="690" rx="14" fill="#fafcff" stroke="#c9daf0" stroke-width="1"/>
+  <text x="48" y="92" font-size="12" fill="#5a6b86">校园安全事件检测与处置系统</text>
+
+  <rect x="48" y="104" width="364" height="46" rx="8" fill="#1f5eff"/>
+  <text x="230" y="133" text-anchor="middle" font-size="14" font-weight="600" fill="#ffffff">系统管理员 · admin</text>
+  <rect x="438" y="104" width="364" height="46" rx="8" fill="#2f8f9d"/>
+  <text x="620" y="133" text-anchor="middle" font-size="14" font-weight="600" fill="#ffffff">安保人员 · guard</text>
+  <rect x="828" y="104" width="364" height="46" rx="8" fill="#8b9bb4"/>
+  <text x="1010" y="133" text-anchor="middle" font-size="14" font-weight="600" fill="#ffffff">普通查看 · viewer</text>
+
+  <g font-size="12.5">
+    <g fill="#eef3ff" stroke="#1f5eff" stroke-width="1">
+      <ellipse cx="230" cy="176" rx="150" ry="17"/><ellipse cx="230" cy="218" rx="150" ry="17"/>
+      <ellipse cx="230" cy="260" rx="150" ry="17"/><ellipse cx="230" cy="302" rx="150" ry="17"/>
+      <ellipse cx="230" cy="344" rx="150" ry="17"/><ellipse cx="230" cy="386" rx="150" ry="17"/>
+      <ellipse cx="230" cy="428" rx="150" ry="17"/><ellipse cx="230" cy="470" rx="150" ry="17"/>
+      <ellipse cx="230" cy="512" rx="150" ry="17"/><ellipse cx="230" cy="554" rx="150" ry="17"/>
+      <ellipse cx="230" cy="596" rx="150" ry="17"/><ellipse cx="230" cy="638" rx="150" ry="17"/>
+      <ellipse cx="230" cy="680" rx="150" ry="17"/>
+    </g>
+    <g fill="#16305c" text-anchor="middle" dominant-baseline="central">
+      <text x="230" y="176">UC-01 用户登录</text><text x="230" y="218">UC-02 修改密码</text>
+      <text x="230" y="260">UC-03 查看待处理告警</text><text x="230" y="302">UC-04 告警人工复核</text>
+      <text x="230" y="344">UC-05 安全事件统计</text><text x="230" y="386">UC-06 处置任务自动派发（例外）</text>
+      <text x="230" y="428">UC-07 账号管理</text><text x="230" y="470">UC-08 历史事件查询</text>
+      <text x="230" y="512">UC-09 责任区域与岗位账号配置</text><text x="230" y="554">UC-10 安保人员档案维护</text>
+      <text x="230" y="596">UC-12 处置结果复查</text><text x="230" y="638">UC-13 摄像头管理</text>
+      <text x="230" y="680">UC-14 检测规则配置</text>
+    </g>
+
+    <g fill="#eaf6f7" stroke="#2f8f9d" stroke-width="1">
+      <ellipse cx="620" cy="176" rx="150" ry="17"/><ellipse cx="620" cy="218" rx="150" ry="17"/>
+      <ellipse cx="620" cy="260" rx="150" ry="17"/><ellipse cx="620" cy="302" rx="150" ry="17"/>
+      <ellipse cx="620" cy="344" rx="150" ry="17"/><ellipse cx="620" cy="386" rx="150" ry="17"/>
+      <ellipse cx="620" cy="428" rx="150" ry="17"/><ellipse cx="620" cy="470" rx="150" ry="17"/>
+    </g>
+    <g fill="#17545e" text-anchor="middle" dominant-baseline="central">
+      <text x="620" y="176">UC-01 用户登录</text><text x="620" y="218">UC-02 修改密码</text>
+      <text x="620" y="260">UC-03 查看待处理告警</text><text x="620" y="302">UC-04 告警人工复核</text>
+      <text x="620" y="344">UC-05 安全事件统计</text><text x="620" y="386">UC-06 处置任务自动派发（触发）</text>
+      <text x="620" y="428">UC-08 历史事件查询</text><text x="620" y="470">UC-11 处置任务执行与反馈</text>
+    </g>
+    <text x="620" y="524" text-anchor="middle" font-size="12" fill="#7b8aa3">复核、接单、反馈需选当班值守人</text>
+
+    <g fill="#f1f4f8" stroke="#8b9bb4" stroke-width="1">
+      <ellipse cx="1010" cy="176" rx="150" ry="17"/><ellipse cx="1010" cy="218" rx="150" ry="17"/>
+      <ellipse cx="1010" cy="260" rx="150" ry="17"/><ellipse cx="1010" cy="302" rx="150" ry="17"/>
+      <ellipse cx="1010" cy="344" rx="150" ry="17"/>
+    </g>
+    <g fill="#3c4a5e" text-anchor="middle" dominant-baseline="central">
+      <text x="1010" y="176">UC-01 用户登录</text><text x="1010" y="218">UC-02 修改密码</text>
+      <text x="1010" y="260">UC-03 查看待处理告警</text><text x="1010" y="302">UC-05 安全事件统计</text>
+      <text x="1010" y="344">UC-08 历史事件查询</text>
+    </g>
+    <text x="1010" y="398" text-anchor="middle" font-size="12" fill="#7b8aa3">仅查看，无复核 / 派发 / 管理权限</text>
+    <text x="1010" y="424" text-anchor="middle" font-size="12" fill="#7b8aa3">导出报表仅管理员可用</text>
+  </g>
+
+  <line x1="48" y1="722" x2="1192" y2="722" stroke="#d8e3f2" stroke-width="1"/>
+  <text x="48" y="744" font-size="11.5" fill="#5a6b86">说明：UC-04 复核有效触发 UC-06 按区域自动派发；未命中路由时事件进入待派发，由管理员人工指派。</text>
+  <text x="48" y="760" font-size="11.5" fill="#5a6b86">用例编号与名称对应《用例规约表》；系统自动派发不单独设角色，其例外分支归入管理员。</text>
+</svg>

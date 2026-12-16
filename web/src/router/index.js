@@ -15,9 +15,12 @@ import LogsView from '@/views/LogsView.vue'
 import AreasView from '@/views/AreasView.vue'
 import CamerasView from '@/views/CamerasView.vue'
 import RulesView from '@/views/RulesView.vue'
+import AccountsView from '@/views/AccountsView.vue'
+import StaffView from '@/views/StaffView.vue'
+import HistoryView from '@/views/HistoryView.vue'
 import { useAuthStore } from '@/store/auth'
 
-// 菜单表生成主布局子路由：dashboard / events / tasks / statistics / logs / areas / cameras / rules 为真实页面，其余暂为占位视图
+// 菜单表生成主布局子路由：未注册真实视图的菜单项落到占位视图
 const VIEW_BY_NAME = {
   dashboard: DashboardView,
   events: EventsView,
@@ -26,7 +29,10 @@ const VIEW_BY_NAME = {
   logs: LogsView,
   areas: AreasView,
   cameras: CamerasView,
-  rules: RulesView
+  rules: RulesView,
+  accounts: AccountsView,
+  staff: StaffView,
+  history: HistoryView
 }
 const menuChildren = MENU_ROUTES.map((item) => ({
   path: item.path.replace(/^\//, ''),
@@ -102,6 +108,11 @@ router.beforeEach(async (to) => {
       auth.clear()
       return { path: '/login', query: { redirect: to.fullPath } }
     }
+  }
+
+  // 重置密码后 mustChangePwd=true：除 /password 外一律强制先去改密
+  if (auth.user?.mustChangePwd && to.path !== '/password') {
+    return { path: '/password', query: { forced: '1' } }
   }
 
   if (to.meta.permission && !auth.hasPermission(to.meta.permission)) {

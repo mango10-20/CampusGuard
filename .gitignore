@@ -16,6 +16,7 @@ media/
 static/snapshots/
 static/clips/
 static/thumbs/
+static/feedback/
 
 # ===== 模型权重与训练产物 =====
 *.pt
@@ -30,6 +31,7 @@ static/thumbs/
 .agents/
 .codebuddy/
 *.miora
+.tmp_media/
 
 # ===== yolov8：上游 Ultralytics 源码只保留在本地 =====
 # 组员如需训练，自行 clone Ultralytics 8.4.235 到 yolov8/ 覆盖以下目录

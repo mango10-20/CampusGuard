@@ -21,6 +21,7 @@ def _client_ip(request: Request) -> str | None:
 
 @router.get("/events")
 def list_events(
+    request: Request,
     status: str | None = Query(default=None),
     event_type: str | None = Query(default=None, alias="eventType"),
     level: str | None = Query(default=None),
@@ -30,10 +31,11 @@ def list_events(
     keyword: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     size: int = Query(default=20, ge=1),
+    terminal: bool = Query(default=False),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_permissions("event:view")),
 ):
-    """事件列表：多条件筛选 + 分页（size 上限 100 在 service 内钳制）。"""
+    """事件列表：多条件筛选 + 分页（size 上限 100 在 service 内钳制）；terminal=true 查终态历史。"""
     data = event_service.list_events(
         db,
         current_user,
@@ -44,8 +46,10 @@ def list_events(
         start_time=start_time,
         end_time=end_time,
         keyword=keyword,
+        terminal=terminal,
         page=page,
         size=size,
+        ip=_client_ip(request),
     )
     return ok(data)
 

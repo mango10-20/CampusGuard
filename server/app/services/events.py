@@ -19,6 +19,7 @@ from app.models.system_log import SystemLog
 from app.models.task_progress import TaskProgress
 from app.models.user import User
 from app.schemas.events import ReviewIn
+from app.services import realtime as realtime_service
 
 EVENT_LABELS = {
     "fire": "明火",
@@ -122,6 +123,75 @@ def _latest_reviewers(db: Session, event_ids: list[int]) -> dict[int, str]:
     return result
 
 
+TERMINAL_EVENT_STATUSES = ("archived", "false_alarm")
+
+
+def _latest_review_notes(db: Session, event_ids: list[int]) -> dict[int, str | None]:
+    """每个事件最近一条复核/复查记录的备注（去空白）；空备注保留 None 以便回退状态名。"""
+    if not event_ids:
+        return {}
+    rows = db.execute(
+        select(EventReview.event_id, EventReview.note, EventReview.reviewed_at, EventReview.id)
+        .where(EventReview.event_id.in_(event_ids))
+        .order_by(EventReview.event_id, EventReview.reviewed_at.desc(), EventReview.id.desc())
+    ).all()
+    notes: dict[int, str | None] = {}
+    for event_id, note, _reviewed_at, _rid in rows:
+        if event_id in notes:
+            continue
+        notes[event_id] = (note or "").strip() or None
+    return notes
+
+
+def _history_log_detail(
+    *,
+    total: int,
+    page: int,
+    size: int,
+    status: str | None,
+    event_type: str | None,
+    level: str | None,
+    camera_id: int | None,
+    start_time: datetime | None,
+    end_time: datetime | None,
+    keyword: str | None,
+) -> dict:
+    """历史查询日志 detail：只记非空筛选条件与结果分页信息。"""
+    detail: dict = {"total": total, "page": page, "size": size}
+    if status:
+        detail["status"] = status
+    if event_type:
+        detail["eventType"] = event_type
+    if level:
+        detail["level"] = level
+    if camera_id is not None:
+        detail["cameraId"] = camera_id
+    if start_time is not None:
+        detail["startTime"] = to_local_naive(start_time).isoformat(timespec="seconds")
+    if end_time is not None:
+        detail["endTime"] = to_local_naive(end_time).isoformat(timespec="seconds")
+    if keyword and keyword.strip():
+        detail["keyword"] = keyword.strip()
+    return detail
+
+
+def _write_history_query_log(db: Session, user: User, ip: str | None, detail: dict) -> None:
+    """成功执行终态历史查询后写操作日志（失败分支不会走到这里）。"""
+    db.add(
+        SystemLog(
+            user_id=user.id,
+            module="event",
+            action="event.history_query",
+            target_type="event_query",
+            target_id=None,
+            detail=detail,
+            ip=ip,
+            success=1,
+        )
+    )
+    db.commit()
+
+
 def list_events(
     db: Session,
     user: User,
@@ -133,14 +203,23 @@ def list_events(
     start_time: datetime | None = None,
     end_time: datetime | None = None,
     keyword: str | None = None,
+    terminal: bool = False,
     page: int = 1,
     size: int = 20,
+    ip: str | None = None,
 ) -> dict:
-    """事件列表：多条件筛选 + 分页（size 上限 100）+ 岗位账号区域过滤。"""
+    """事件列表：多条件筛选 + 分页（size 上限 100）+ 岗位账号区域过滤。
+
+    terminal=True 时仅返回终态事件（archived/false_alarm），补 disposalResult 并写历史查询日志。
+    """
     size = max(1, min(size, 100))
+    if terminal and status and status not in TERMINAL_EVENT_STATUSES:
+        raise AppError(40001, "参数校验失败：历史查询仅支持终态事件", 400)
     conditions = []
     if status:
         conditions.append(Event.status == status)
+    if terminal:
+        conditions.append(Event.status.in_(TERMINAL_EVENT_STATUSES))
     if event_type:
         conditions.append(Event.event_type == event_type)
     if level:
@@ -156,7 +235,10 @@ def list_events(
         conditions.append(or_(Event.event_no.like(like), Camera.name.like(like)))
     if user.account_type == "post":
         if user.area_id is None:
-            return {"items": [], "total": 0, "page": page, "size": size}
+            result = {"items": [], "total": 0, "page": page, "size": size}
+            if terminal:
+                _write_history_query_log(db, user, ip, _history_log_detail(total=0, page=page, size=size, status=status, event_type=event_type, level=level, camera_id=camera_id, start_time=start_time, end_time=end_time, keyword=keyword))
+            return result
         conditions.append(Camera.area_id == user.area_id)
 
     total = db.scalar(
@@ -180,12 +262,18 @@ def list_events(
         ).all():
             region_names[rid] = rname
     reviewers = _latest_reviewers(db, [event.id for event, _ in rows])
+    disposal_notes = _latest_review_notes(db, [event.id for event, _ in rows]) if terminal else {}
 
-    items = [
-        _event_base_fields(event, camera, region_names.get(event.region_id), reviewers.get(event.id))
-        for event, camera in rows
-    ]
-    return {"items": items, "total": total or 0, "page": page, "size": size}
+    items = []
+    for event, camera in rows:
+        item = _event_base_fields(event, camera, region_names.get(event.region_id), reviewers.get(event.id))
+        if terminal:
+            item["disposalResult"] = disposal_notes.get(event.id) or STATUS_LABELS.get(event.status, event.status)
+        items.append(item)
+    total = total or 0
+    if terminal:
+        _write_history_query_log(db, user, ip, _history_log_detail(total=total, page=page, size=size, status=status, event_type=event_type, level=level, camera_id=camera_id, start_time=start_time, end_time=end_time, keyword=keyword))
+    return {"items": items, "total": total, "page": page, "size": size}
 
 
 def _load_event_and_camera(db: Session, event_id: int) -> tuple[Event, Camera | None]:
@@ -483,6 +571,13 @@ def review_event(db: Session, user: User, event_id: int, payload: ReviewIn, ip: 
         )
     )
     db.commit()
+    # 事务提交后推送实时消息（发送失败只记日志，不影响 HTTP 响应）
+    realtime_service.publish_event_updated(db, event)
+    if payload.result == "valid":
+        if task is not None:
+            realtime_service.publish_task_assigned(db, task, event)
+        else:
+            realtime_service.publish_task_unassigned(db, event, reason)
 
     if payload.result == "invalid":
         dispatch = None

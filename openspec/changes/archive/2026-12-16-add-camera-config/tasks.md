@@ -50,4 +50,4 @@
 ## 5. 收尾
 
 - [x] 5.1 清理临时测试账号（`viewer_tmp` 等）与临时区域/摄像头/检测区域/规则/事件，恢复 `camera.area_id`/`enabled`/`thumb_path`、`area.enabled`、`detection_region` 初始状态；核对 `git status` 交付文件清单（新增/修改文件列表）；`openspec validate add-camera-config --strict` 通过；更新 `docs/07-进度.md`（摄像头与规则配置行=完成待归档、当前阶段、下一步、最近变更）并追加项目日志。
-- [ ] 5.2 用户 review 后归档：`/openspec-archive-change add-camera-config`，同步 delta 生成 `openspec/specs/camera-config/spec.md` 与 `openspec/specs/web-camera-config/spec.md`，`openspec validate --specs` 通过，变更移入 `archive/YYYY-MM-DD-add-camera-config/`，更新 `docs/07-进度.md`。
+- [x] 5.2 用户 review 后归档：`/openspec-archive-change add-camera-config`，同步 delta 生成 `openspec/specs/camera-config/spec.md` 与 `openspec/specs/web-camera-config/spec.md`，`openspec validate --specs` 通过，变更移入 `archive/YYYY-MM-DD-add-camera-config/`，更新 `docs/07-进度.md`。

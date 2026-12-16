@@ -35,6 +35,38 @@ const areaItems = ref([])
 const canExport = computed(() => auth.hasPermission('stat:export'))
 const trendTotal = computed(() => trendItems.value.reduce((sum, item) => sum + (item.total || 0), 0))
 
+// 打印视图用的统计区间文本，与后端 xlsx 的 range_text 口径一致
+const printRange = computed(() => {
+  if (!startDate.value && !endDate.value) return '全部'
+  if (startDate.value && endDate.value) return `${startDate.value} ~ ${endDate.value}`
+  return startDate.value || endDate.value
+})
+
+// 比率/时长格式与 xlsx 一致：一位小数百分比，无数据显示 "-"
+function printRate(value) {
+  if (value === null || value === undefined) return '-'
+  return `${(Number(value) * 100).toFixed(1)}%`
+}
+
+function printAvg(value) {
+  if (value === null || value === undefined) return '-'
+  return `${Number(value).toFixed(1)} 分钟`
+}
+
+// 打印前置：日期倒置、加载中或加载失败都不打开打印界面
+const canPrint = computed(
+  () => canExport.value && !loading.value && !errorText.value && startDate.value <= endDate.value
+)
+
+function handlePrint() {
+  if (startDate.value > endDate.value) {
+    ElMessage.warning('开始日期不能晚于结束日期')
+    return
+  }
+  if (loading.value || errorText.value || !overview.value) return
+  window.print()
+}
+
 const trendEl = ref(null)
 const typeEl = ref(null)
 const areaEl = ref(null)
@@ -173,6 +205,9 @@ onBeforeUnmount(() => {
           <el-button v-if="canExport" :loading="exporting" :disabled="exporting" @click="handleExport">
             导出报表
           </el-button>
+          <el-button v-if="canExport" :disabled="loading || !!errorText" @click="handlePrint">
+            打印报表
+          </el-button>
         </el-form-item>
       </el-form>
     </section>
@@ -206,6 +241,76 @@ onBeforeUnmount(() => {
         <div v-else ref="areaEl" class="chart-box"></div>
       </section>
     </div>
+
+    <!-- 打印专用视图：屏幕隐藏，浏览器打印时由 @media print 显示；复用已加载数据，不发新请求 -->
+    <section v-if="overview" class="print-report">
+      <h1>校园安全事件统计报表</h1>
+      <p class="print-range">统计区间：{{ printRange }}</p>
+
+      <h2>总览</h2>
+      <table>
+        <tbody>
+          <tr><th>指标</th><th>数值</th></tr>
+          <tr><td>统计区间</td><td>{{ printRange }}</td></tr>
+          <tr><td>事件总数</td><td>{{ overview.totalEvents ?? 0 }}</td></tr>
+          <tr><td>已复核事件数</td><td>{{ overview.reviewedEvents ?? 0 }}</td></tr>
+          <tr><td>复核有效事件数</td><td>{{ overview.validEvents ?? 0 }}</td></tr>
+          <tr><td>已归档事件数</td><td>{{ overview.archivedEvents ?? 0 }}</td></tr>
+          <tr><td>复核有效率</td><td>{{ printRate(overview.reviewValidRate) }}</td></tr>
+          <tr><td>闭环率</td><td>{{ printRate(overview.closedRate) }}</td></tr>
+          <tr><td>已完成任务数</td><td>{{ overview.doneTaskCount ?? 0 }}</td></tr>
+          <tr><td>平均处置时长（分钟）</td><td>{{ printAvg(overview.avgDisposalMinutes) }}</td></tr>
+        </tbody>
+      </table>
+
+      <h2>按日趋势</h2>
+      <table>
+        <thead>
+          <tr><th>日期</th><th>事件总数</th><th>复核有效</th><th>已归档</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="item in trendItems" :key="item.date">
+            <td>{{ item.date }}</td>
+            <td>{{ item.total }}</td>
+            <td>{{ item.valid }}</td>
+            <td>{{ item.archived }}</td>
+          </tr>
+          <tr v-if="trendItems.length === 0"><td colspan="4" class="print-empty">暂无数据</td></tr>
+        </tbody>
+      </table>
+
+      <h2>按类型分布</h2>
+      <table>
+        <thead>
+          <tr><th>事件类型</th><th>事件类型码</th><th>事件数</th><th>占比</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="item in typeItems" :key="item.eventType">
+            <td>{{ item.eventLabel }}</td>
+            <td>{{ item.eventType }}</td>
+            <td>{{ item.count }}</td>
+            <td>{{ printRate(item.ratio) }}</td>
+          </tr>
+          <tr v-if="typeItems.length === 0"><td colspan="4" class="print-empty">暂无数据</td></tr>
+        </tbody>
+      </table>
+
+      <h2>按区域分布</h2>
+      <table>
+        <thead>
+          <tr><th>责任区域</th><th>区域ID</th><th>事件数</th><th>占比</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="item in areaItems" :key="item.areaId ?? 'none'">
+            <td>{{ item.areaName }}</td>
+            <td>{{ item.areaId ?? '-' }}</td>
+            <td>{{ item.count }}</td>
+            <td>{{ printRate(item.ratio) }}</td>
+          </tr>
+          <tr v-if="areaItems.length === 0"><td colspan="4" class="print-empty">暂无数据</td></tr>
+        </tbody>
+      </table>
+    </section>
   </div>
 </template>
 
@@ -264,6 +369,11 @@ onBeforeUnmount(() => {
   justify-content: center;
   color: #7b8aa3;
   font-size: 13px;
+}
+
+/* 打印报表区块：屏幕上不占位，打印时由全局 @media print 显示 */
+.print-report {
+  display: none;
 }
 
 @media (max-width: 1100px) {

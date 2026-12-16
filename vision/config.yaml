@@ -1,0 +1,293 @@
+# CampusGuard 算法检测服务配置（静态副本）
+# 规则/摄像头/区域当前值抄自数据库（camera / detection_region / detection_rule）；
+# 页面修改库中规则后需手动同步本文件，服务不直接连数据库。
+# 相对路径均相对仓库根目录（F:/校园巡检系统/CampusGuard）。
+server:
+  baseUrl: http://127.0.0.1:8000
+  tokenEnv: INTERNAL_TOKEN
+  defaultToken: campusguard-internal-dev-token
+  requestTimeoutSec: 2
+  healthRetrySec: 3
+
+models:
+  general:
+    id: 1
+    path: yolov8/yolov8s.pt
+    imgsz: 480
+    confFloor: 0.25
+  special:
+    id: 2
+    path: yolov8/runs/campus_safety_5cls/weights/best.pt
+    imgsz: 480
+    confFloor: 0.25
+
+cameras:
+  - code: CAM-01
+    name: 第三教学楼 3F 走廊东
+    enabled: true
+    source: media/cam01.mp4
+    detect: media/cam01_detect.mp4
+    fps: 5
+  - code: CAM-02
+    name: 实验楼 B204 化学实验室
+    enabled: true
+    source: media/cam02.mp4
+    detect: media/cam02_detect.mp4
+    fps: 5
+  - code: CAM-03
+    name: 学生宿舍 7 号楼 2F 楼道
+    enabled: true
+    source: media/cam03.mp4
+    detect: media/cam03_detect.mp4
+    fps: 5
+  - code: CAM-04
+    name: 图书馆 1F 大厅
+    enabled: true
+    source: media/cam04.mp4
+    detect: media/cam04_detect.mp4
+    fps: 5
+  - code: CAM-05
+    name: 地下车库 消防通道 A 段
+    enabled: true
+    source: media/cam05.mp4
+    detect: media/cam05_detect.mp4
+    fps: 5
+  - code: CAM-06
+    name: 校门东侧 单行通道
+    enabled: true
+    source: media/cam06.mp4
+    detect: media/cam06_detect.mp4
+    fps: 5
+
+regions:
+  - id: 1
+    cameraCode: CAM-02
+    name: 实验室核心操作区
+    regionType: forbidden
+    points: [[0.38, 0.30], [0.72, 0.28], [0.78, 0.76], [0.34, 0.78]]
+    bufferPx: 8
+    enabled: true
+  - id: 2
+    cameraCode: CAM-05
+    name: 消防通道 A 段禁停区
+    regionType: fire_lane
+    points: [[0.10, 0.55], [0.92, 0.52], [0.94, 0.88], [0.08, 0.90]]
+    bufferPx: 10
+    enabled: true
+  - id: 3
+    cameraCode: CAM-06
+    name: 校门东侧禁停区
+    regionType: parking
+    points: [[0.18, 0.48], [0.86, 0.46], [0.90, 0.82], [0.14, 0.84]]
+    bufferPx: 10
+    enabled: true
+
+rules:
+  - id: 1
+    cameraCode: CAM-01
+    regionId: null
+    eventType: fire
+    modelType: special
+    classNames: [fire, flame]
+    confThreshold: 0.35
+    confirmFrames: 3
+    minDurationSec: 2
+    maxGapFrames: 3
+    stationaryThresholdPx: 0
+    cooldownSec: 60
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: high }
+    enabled: true
+  - id: 2
+    cameraCode: CAM-02
+    regionId: null
+    eventType: fire
+    modelType: special
+    classNames: [fire, flame]
+    confThreshold: 0.35
+    confirmFrames: 3
+    minDurationSec: 2
+    maxGapFrames: 3
+    stationaryThresholdPx: 0
+    cooldownSec: 60
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: high }
+    enabled: true
+  - id: 3
+    cameraCode: CAM-03
+    regionId: null
+    eventType: fire
+    modelType: special
+    classNames: [fire, flame]
+    confThreshold: 0.35
+    confirmFrames: 3
+    minDurationSec: 2
+    maxGapFrames: 3
+    stationaryThresholdPx: 0
+    cooldownSec: 60
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: high }
+    enabled: true
+  - id: 4
+    cameraCode: CAM-01
+    regionId: null
+    eventType: smoke
+    modelType: special
+    classNames: [smoke]
+    confThreshold: 0.40
+    confirmFrames: 5
+    minDurationSec: 3
+    maxGapFrames: 4
+    stationaryThresholdPx: 0
+    cooldownSec: 90
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: high }
+    enabled: true
+  - id: 5
+    cameraCode: CAM-02
+    regionId: null
+    eventType: smoke
+    modelType: special
+    classNames: [smoke]
+    confThreshold: 0.40
+    confirmFrames: 5
+    minDurationSec: 3
+    maxGapFrames: 4
+    stationaryThresholdPx: 0
+    cooldownSec: 90
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: high }
+    enabled: true
+  - id: 6
+    cameraCode: CAM-03
+    regionId: null
+    eventType: smoke
+    modelType: special
+    classNames: [smoke]
+    confThreshold: 0.40
+    confirmFrames: 5
+    minDurationSec: 3
+    maxGapFrames: 4
+    stationaryThresholdPx: 0
+    cooldownSec: 90
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: high }
+    enabled: true
+  - id: 7
+    cameraCode: CAM-04
+    regionId: null
+    eventType: smoke
+    modelType: special
+    classNames: [smoke]
+    confThreshold: 0.40
+    confirmFrames: 5
+    minDurationSec: 3
+    maxGapFrames: 4
+    stationaryThresholdPx: 0
+    cooldownSec: 90
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: high }
+    enabled: true
+  - id: 11
+    cameraCode: CAM-01
+    regionId: null
+    eventType: fall
+    modelType: special
+    classNames: [fall]
+    confThreshold: 0.45
+    confirmFrames: 4
+    minDurationSec: 2
+    maxGapFrames: 3
+    stationaryThresholdPx: 0
+    cooldownSec: 60
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: mid }
+    enabled: true
+  - id: 12
+    cameraCode: CAM-03
+    regionId: null
+    eventType: fall
+    modelType: special
+    classNames: [fall]
+    confThreshold: 0.45
+    confirmFrames: 4
+    minDurationSec: 2
+    maxGapFrames: 3
+    stationaryThresholdPx: 0
+    cooldownSec: 60
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: mid }
+    enabled: true
+  - id: 13
+    cameraCode: CAM-04
+    regionId: null
+    eventType: fall
+    modelType: special
+    classNames: [fall]
+    confThreshold: 0.45
+    confirmFrames: 4
+    minDurationSec: 2
+    maxGapFrames: 3
+    stationaryThresholdPx: 0
+    cooldownSec: 60
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: mid }
+    enabled: true
+  - id: 14
+    cameraCode: CAM-02
+    regionId: 1
+    eventType: intrusion
+    modelType: general
+    classNames: [person]
+    confThreshold: 0.45
+    confirmFrames: 0
+    minDurationSec: 3
+    maxGapFrames: 5
+    stationaryThresholdPx: 0
+    cooldownSec: 120
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: high }
+    enabled: true
+  - id: 15
+    cameraCode: CAM-06
+    regionId: 3
+    eventType: illegal_park
+    modelType: general
+    classNames: [car, truck, bus]
+    confThreshold: 0.50
+    confirmFrames: 0
+    minDurationSec: 180
+    maxGapFrames: 15
+    stationaryThresholdPx: 15
+    cooldownSec: 300
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: mid }
+    enabled: true
+  - id: 16
+    cameraCode: CAM-05
+    regionId: 2
+    eventType: fire_lane
+    modelType: general
+    classNames: [car, truck, bus]
+    confThreshold: 0.50
+    confirmFrames: 0
+    minDurationSec: 120
+    maxGapFrames: 15
+    stationaryThresholdPx: 10
+    cooldownSec: 300
+    activeStart: null
+    activeEnd: null
+    levelRules: { default: high }
+    enabled: true
