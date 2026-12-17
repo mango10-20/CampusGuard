@@ -1,8 +1,8 @@
 """CampusGuard 检测规则引擎（纯逻辑，不依赖模型与文件 IO）。
 
 两套确认机制（docs/05 §4/§5）：
-1. 连续帧类（fire/smoke/fall，confirm_frames > 0）：连续命中帧数 + 最短持续秒数，允许 max_gap_frames 帧中断；
-   targetId 用 32px 网格四舍五入量化：B{regionId或0}-{qx}-{qy}。
+1. 连续帧类（fire/smoke/fall，confirm_frames > 0）：按 (cameraCode, ruleId) 场景级单计数器判定，每帧从达标
+   检测中取 conf 最高的一条累计，允许 max_gap_frames 帧中断；targetId 固定为场景级 B{regionId或0}-FULL。
 2. 跟踪类（intrusion/illegal_park/fire_lane，confirm_frames == 0）：通用模型检测做 IoU 贪心跟踪（TRK-0001...），
    底边中心点 + 内缩/外扩 buffer 迟滞判定区域；intrusion 只看停留时长，车辆规则还要求最近 N 帧底边中心
    最大位移 < stationary_threshold_px（静止）。
@@ -207,7 +207,7 @@ class RuleEngine:
         self._frame_ids: dict[str, int] = {}
         self._tracks: dict[str, list[_Track]] = {}
         self._track_seq: dict[str, int] = {}
-        self._presence: dict[tuple[str, int], dict[str, _PresenceCandidate]] = {}
+        self._presence: dict[tuple[str, int], _PresenceCandidate] = {}
         self._track_rules: dict[tuple[str, int, str], _TrackRuleState] = {}
         self._active: dict[str, _ActiveEvent] = {}  # eventKey -> active
         self._active_by_rule_target: dict[tuple[str, int, str], str] = {}
@@ -349,33 +349,29 @@ class RuleEngine:
         if not self._rule_active_now(rule, now_dt):
             return out
         rkey = (camera_code, int(rule["id"]))
-        candidates = self._presence.setdefault(rkey, {})
         allowed = set(rule.get("classNames") or [])
         threshold = float(rule.get("confThreshold") or 0.4)
+        region_or_zero = int(rule.get("regionId") or 0)
+        target_id = f"B{region_or_zero}-FULL"
+        key = event_key_for(camera_code, int(rule["id"]), rule["eventType"], target_id)
 
+        # 每帧从达标检测中取 conf 最高的一条作为命中证据（并列取先遍历到的）
         best: Detection | None = None
         for det in detections:
             if det.cls_name in allowed and det.conf >= threshold:
                 if best is None or det.conf > best.conf:
                     best = det
 
-        hit_tid: str | None = None
+        cand = self._presence.get(rkey)
         if best is not None:
-            cx, cy = best.center
-            qx = int(round(cx / 32.0))
-            qy = int(round(cy / 32.0))
-            region_or_zero = int(rule.get("regionId") or 0)
-            hit_tid = f"B{region_or_zero}-{qx}-{qy}"
-            cand = candidates.get(hit_tid)
             if cand is None:
                 cand = _PresenceCandidate(frames=0, first_t=t, last_t=t, gap=0)
-                candidates[hit_tid] = cand
+                self._presence[rkey] = cand
             cand.frames += 1
             cand.last_t = t
             cand.gap = 0
             cand.conf = best.conf
             cand.bbox = best.bbox
-            key = event_key_for(camera_code, int(rule["id"]), rule["eventType"], hit_tid)
             active = self._active.get(key)
             if active is not None:
                 upd = self._update_event(rule, active, t, now_dt, video_time, best.conf, best.bbox)
@@ -391,24 +387,20 @@ class RuleEngine:
                 ):
                     out.append(
                         self._open_event(
-                            rule, camera_code, hit_tid, cand.first_t, t, t, now_dt,
+                            rule, camera_code, target_id, cand.first_t, t, t, now_dt,
                             max(0.0, video_time - (t - cand.first_t)), video_time,
                             best.conf, best.bbox, "presence",
                         )
                     )
-
-        max_gap = int(rule.get("maxGapFrames") or 0)
-        for tid in list(candidates.keys()):
-            if tid == hit_tid:
-                continue
-            cand = candidates[tid]
+        elif cand is not None:
+            # 本次未命中：容忍不超过 max_gap 帧的中断，超过则关闭活跃事件并重置计数器
             cand.gap += 1
-            key = event_key_for(camera_code, int(rule["id"]), rule["eventType"], tid)
+            max_gap = int(rule.get("maxGapFrames") or 0)
             if cand.gap > max_gap:
                 active = self._active.get(key)
                 if active is not None:
                     out.append(self._close_event(rule, active, t, now_dt, video_time))
-                candidates.pop(tid, None)
+                self._presence.pop(rkey, None)
         return out
 
     # ---------- 跟踪类规则 ----------

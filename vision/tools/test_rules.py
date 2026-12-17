@@ -75,7 +75,7 @@ check("pre: 1.8s 未满最短持续不开启", len([e for e in events if e.state
 for i in range(10, 16):  # t=2.0 起达到 2s
     events += feed(eng, "CAM-01", round(i * 0.2, 3), special=[fire_det])
 opens = [e for e in events if e.state == "open"]
-check("pre: 达到确认帧与 2s 开启且 targetId 量化", len(opens) == 1 and opens[0].target_id.startswith("B0-") and opens[0].event_key.startswith("CAM-01|1|fire|B0-"), str(opens))
+check("pre: 达到确认帧与 2s 开启且 targetId 固定场景级", len(opens) == 1 and opens[0].target_id == "B0-FULL" and opens[0].event_key == "CAM-01|1|fire|B0-FULL", str(opens))
 check("pre: open 时长约 2s 且事件从首帧开始", opens and opens[0].duration_sec == 2 and opens[0].start_dt <= BASE_DT, str(opens[0] if opens else ""))
 
 # 中断 <= max_gap 容忍；超过才关闭
@@ -110,6 +110,40 @@ check("pre-reset: 中断超限后重新累计、不足 2s 不开启", len([e for
 for i in range(16, 17):  # t=3.2 累计 2.0s 开启
     ev3 += feed(eng3, "CAM-01", round(i * 0.2, 3), special=[fire_det])
 check("pre-reset: 重新累计满 2s 后开启一次", len([e for e in ev3 if e.state == "open"]) == 1, str([e.state for e in ev3]))
+
+# ---------- 1b. 现象类场景级单计数器（跨 32px 边界抖动 / 同帧多框） ----------
+# 中心 x 在 398 与 402 之间交替（旧 32px 网格分别为 qx=12 与 qx=13），应只开一条 targetId=B0-FULL 的事件
+r_jitter = rule(1, "CAM-01", "fire", "special", ["fire"], confirm=2, min_dur=0.2, max_gap=1, cooldown=0)
+eng_j = engine_for([r_jitter])
+jitter_a = Detection("fire", 0.8, (348.0, 100.0, 448.0, 200.0))  # 中心 (398, 150) -> 旧 qx=12
+jitter_b = Detection("fire", 0.8, (352.0, 100.0, 452.0, 200.0))  # 中心 (402, 150) -> 旧 qx=13
+ev_j = []
+for i in range(8):  # t=0..1.4，逐帧在网格边界两侧交替
+    ev_j += feed(eng_j, "CAM-01", round(i * 0.2, 3), special=[jitter_b if i % 2 else jitter_a])
+j_opens = [e for e in ev_j if e.state == "open"]
+check(
+    "scene-jitter: 中心框抖动跨 32px 边界仍只开一条事件且 targetId 恒为 B0-FULL",
+    len(j_opens) == 1 and all(e.target_id == "B0-FULL" and e.event_key == "CAM-01|1|fire|B0-FULL" for e in ev_j),
+    str([(e.state, e.target_id, e.event_key) for e in ev_j]),
+)
+
+# 同帧多个达标框：取最高 conf（0.9）参与计数与上报；另一处低 conf 达标框（0.5）不另开事件；阈值下检测不算命中
+r_multi = rule(1, "CAM-01", "fire", "special", ["fire"], threshold=0.4, confirm=3, min_dur=0.4, max_gap=1, cooldown=0)
+eng_m = engine_for([r_multi])
+high_det = Detection("fire", 0.9, (200.0, 100.0, 360.0, 260.0))
+low_det = Detection("fire", 0.5, (500.0, 100.0, 660.0, 260.0))  # 另一位置、仍 >= 阈值
+below_det = Detection("fire", 0.35, (650.0, 300.0, 750.0, 400.0))  # < 阈值，不算命中
+ev_m = []
+for i in range(9):  # t=0..1.6，每帧两个达标框（t=1.4 产生 update）
+    ev_m += feed(eng_m, "CAM-01", round(i * 0.2, 3), special=[high_det, low_det, below_det])
+m_opens = [e for e in ev_m if e.state == "open"]
+m_updates = [e for e in ev_m if e.state == "update"]
+check(
+    "scene-multibox: 同帧多达标框取最高 conf、低 conf 不影响计数",
+    len(m_opens) == 1 and m_opens[0].confidence == 0.9 and len(m_updates) >= 1
+    and all(e.target_id == "B0-FULL" for e in ev_m) and all(e.confidence == 0.9 for e in m_updates),
+    str([(e.state, e.target_id, e.confidence) for e in ev_m]),
+)
 
 # ---------- 2. 冷却 ----------
 r_fire_cool = rule(1, "CAM-01", "fire", "special", ["fire"], confirm=3, min_dur=2, max_gap=1, cooldown=10)
