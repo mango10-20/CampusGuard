@@ -22,6 +22,13 @@ echo [1/3] API tests
 %PY% -m pytest tests\api -q
 if errorlevel 1 set RC=1
 
+echo [baseline] restore before UI tests
+"%MYSQL%" -h 127.0.0.1 -u root -pcampusguard campusguard < "%BASELINE%"
+if errorlevel 1 (
+    echo [baseline] restore before UI tests failed
+    exit /b 1
+)
+
 echo [2/3] UI tests
 if exist tests\ui (
     for %%f in (tests\ui\test_*.mjs) do (

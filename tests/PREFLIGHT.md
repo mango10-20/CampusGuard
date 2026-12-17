@@ -98,4 +98,5 @@ Successfully installed certifi-2026.11.20 colorama-0.4.6 httpcore-1.0.9 httpx-0.
 - 输出：`2 passed in 4.44s`（`test_rules.py`、`test_reporter.py` 原脚本均 exit 0 且无 FAIL）。
 - `tests/run_all.cmd` 固定使用备份 `tests/reports/baseline_20261216_233401.sql`：测试前执行一次 `mysql ... campusguard < baseline`，API 与 unit 跑完后再次执行恢复；任一恢复失败或测试失败均返回非 0。恢复命令：
   `"D:\software\mysql-8.0.45-winx64\bin\mysql.exe" -h 127.0.0.1 -u root -pcampusguard campusguard < tests\reports\baseline_20261216_233401.sql`
+- 2026-12-17 增补：API 段与 UI 段之间再恢复一次基线（`[baseline] restore before UI tests`）。原因：API 用例会推进事件状态（复核/误报归档）与账号状态，TC-03-01 UI 按 baseline 断言待复核列表 6 条，顺序执行时只剩 1 条而失败；API 段自身仍从干净基线开始，UI 段也从同一基线开始，跑后恢复不变。
 - 实测 `cmd /c tests\run_all.cmd` 输出：`[baseline] restore before tests` → API `2 passed in 1.13s` → unit `2 passed in 4.45s` → `[baseline] restore after tests` → `ALL PASS`（exit 0）。跑完后复测基线：13 事件/5 任务/3 反馈/9 复核/8 账号/9 人员/6 区/6 摄像头/13 规则/126 日志，post-gate 回到 status=1，事件 171/174 回到 pending，任务 134 不存在。
