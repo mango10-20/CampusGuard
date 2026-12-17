@@ -111,6 +111,13 @@ def test_TC_04_06_review_invalid_to_false_alarm():
     command = "D:\\software\\Anaconda3\\envs\\cg-api\\python.exe -m pytest tests\\api\\test_TC-04-06.py -q"
     conn = None
     client = httpx.Client(base_url=BASE, timeout=15.0)
+    event_id = TARGET_EVENT_ID
+    event_updated_before = None
+    review_max_before = None
+    log_max_before = None
+    created_review_ids = []
+    created_log_ids = []
+    review_done = False
     try:
         # ---- 登录 admin ----
         login_body = {"username": "admin", "password": "Admin@123"}
@@ -139,7 +146,7 @@ def test_TC_04_06_review_invalid_to_false_alarm():
         # ---- 取目标事件 173 ----
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT e.id, e.event_no, e.event_type, e.event_level, e.status, "
+                "SELECT e.id, e.event_no, e.event_type, e.event_level, e.status, e.updated_at, "
                 "c.id AS camera_id, c.code AS camera_code, c.area_id "
                 "FROM event e JOIN camera c ON c.id = e.camera_id WHERE e.id=%s",
                 (TARGET_EVENT_ID,),
@@ -164,6 +171,7 @@ def test_TC_04_06_review_invalid_to_false_alarm():
                          f"target={target}"):
             return
         event_id = target["id"]
+        event_updated_before = target.get("updated_at")
 
         with conn.cursor() as cur:
             cur.execute("SELECT COUNT(*) AS c FROM event_review WHERE event_id=%s", (event_id,))
@@ -178,6 +186,8 @@ def test_TC_04_06_review_invalid_to_false_alarm():
             max_review_id = cur.fetchone()["m"]
             cur.execute("SELECT COALESCE(MAX(id),0) AS m FROM system_log")
             max_log_id = cur.fetchone()["m"]
+        review_max_before = max_review_id
+        log_max_before = max_log_id
 
         rec.note(
             "前置计数",
@@ -235,6 +245,9 @@ def test_TC_04_06_review_invalid_to_false_alarm():
                 (max_log_id, str(event_id)),
             )
             log_rows = cur.fetchall()
+        created_review_ids = [int(r["id"]) for r in review_rows]
+        created_log_ids = [int(r["id"]) for r in log_rows]
+        review_done = len(created_review_ids) == 1 and len(created_log_ids) == 1
 
         rec.note(
             "数据库落库结果",
@@ -298,6 +311,40 @@ def test_TC_04_06_review_invalid_to_false_alarm():
         rec.check("执行未抛异常", False, f"{type(exc).__name__}: {exc}")
     finally:
         if conn is not None:
+            try:
+                if review_done:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "UPDATE event SET status='pending', updated_at=%s WHERE id=%s",
+                            (event_updated_before, event_id),
+                        )
+                        if created_review_ids:
+                            cur.execute(
+                                "DELETE FROM event_review WHERE id IN (%s)"
+                                % ",".join(["%s"] * len(created_review_ids)),
+                                created_review_ids,
+                            )
+                        if created_log_ids:
+                            cur.execute(
+                                "DELETE FROM system_log WHERE id IN (%s)"
+                                % ",".join(["%s"] * len(created_log_ids)),
+                                created_log_ids,
+                            )
+                        cur.execute("SELECT status FROM event WHERE id=%s", (event_id,))
+                        ev_restored = cur.fetchone()
+                        cur.execute("SELECT COALESCE(MAX(id),0) AS m FROM event_review")
+                        rev_max_now = cur.fetchone()["m"]
+                        cur.execute("SELECT COALESCE(MAX(id),0) AS m FROM system_log")
+                        log_max_now = cur.fetchone()["m"]
+                    rec.check(
+                        "收尾：恢复事件 173 为 pending 并删除本次复核与日志，event_review/system_log 最大 id 恢复执行前",
+                        ev_restored is not None and ev_restored["status"] == "pending"
+                        and int(rev_max_now) == int(review_max_before)
+                        and int(log_max_now) == int(log_max_before),
+                        f"event={ev_restored} review_max={review_max_before}->{rev_max_now} log_max={log_max_before}->{log_max_now}",
+                    )
+            except Exception:
+                pass
             conn.close()
         client.close()
         ended = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
