@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>02-可行性分析</title>
+<style>
+  body { font-family: "SimSun", "宋体", serif; color: #000; line-height: 1.6; font-size: 12pt; }
+  h1 { font-family: "SimHei", "黑体", sans-serif; font-size: 16pt; font-weight: normal; text-align: center; color: #000; margin: 12px 0; }
+  h2 { font-family: "SimHei", "黑体", sans-serif; font-size: 14pt; font-weight: normal; color: #000; margin: 18px 0 8px; }
+  h3 { font-family: "SimHei", "黑体", sans-serif; font-size: 12pt; font-weight: normal; color: #000; margin: 14px 0 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid #000; padding: 6px 10px; font-size: 12pt; color: #000; vertical-align: top; }
+  th { background: none; color: #000; font-weight: bold; }
+  figure { text-align: center; margin: 16px 0; }
+  figure img { max-width: 100%; }
+  figcaption { font-size: 12pt; color: #000; margin-top: 6px; }
+  pre { border: 1px solid #000; background: #fff; padding: 8px 12px; font-family: "Courier New", monospace; font-size: 10.5pt; margin: 10px 0; }
+  code { font-family: "Courier New", monospace; }
+  .cover { text-align: center; margin: 40px 0 30px; }
+  .cover .docno { font-size: 12pt; margin-bottom: 18px; }
+  .cover .title { font-family: "SimHei", "黑体", sans-serif; font-size: 22pt; margin: 12px 0; }
+  .cover .rule { border-bottom: 1px solid #000; margin: 12px auto; width: 70%; }
+  .cover .meta { font-size: 12pt; line-height: 1.9; margin-top: 18px; }
+  blockquote { margin: 10px 0; padding-left: 12px; border-left: 2px solid #000; color: #000; }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="docno">文档编号：CG_02</div>
+<div class="title">可行性分析</div>
+<div class="rule"></div>
+<div class="meta">校园安全事件检测与处置系统（CampusGuard）<br>课程：软件工程<br>班级：26软件工程1班专升本<br>指导教师：张晓龙<br>编 写 人：李星<br>日    期：2026-12-17</div>
+</div>
+<h2>文档信息</h2>
+<table>
+<tr><th>字段</th><th>值</th></tr>
+<tr><td>作者</td><td>李星</td></tr>
+<tr><td>创建日期</td><td>2026-12-17</td></tr>
+<tr><td>审核者</td><td>【待填：审核者】</td></tr>
+<tr><td>审核日期</td><td>【待填：审核日期】</td></tr>
+<tr><td>最后修订者</td><td>李星</td></tr>
+<tr><td>最后修订日期</td><td>2026-12-17</td></tr>
+<tr><td>文档类型</td><td>DOC</td></tr>
+</table>
+<h2>文档修订历史</h2>
+<table>
+<tr><th>版本号</th><th>修订日期</th><th>修订者</th><th>修订内容</th></tr>
+<tr><td>v1.0</td><td>2026-12-17</td><td>李星</td><td>新建文档（框架），编写第 1 章引言、第 2 章需求与约束</td></tr>
+<tr><td>v1.1</td><td>2026-12-17</td><td>李星</td><td>编写第 3 章处理流程与数据流程，绘制系统处理流程图（图 02-1）与数据流图（图 02-2）</td></tr>
+<tr><td>v1.2</td><td>2026-12-17</td><td>李星</td><td>编写第 4 章技术可行性（含实测性能数据）、第 5 章经济可行性、第 6 章法律与操作可行性，统稿</td></tr>
+</table>
+<h2>1 引言</h2>
+<h3>1.1 编写目的</h3>
+<p>本文档对 CampusGuard 校园安全事件检测与处置系统（下称"本系统"）的可行性进行分析，从技术、经济、法律与操作四个方面判断系统是否值得开发、能否在既定条件下完成。分析结论作为后续需求定义、设计与实现的决策依据，面向课程组成员、指导教师与评审人员。</p>
+<p>本系统是一个课程项目，定位为"疑似安全事件的辅助发现与处置闭环"，而非替代人工值守的安全产品。所有可行性判断均以此定位为前提，性能数据来自本项目的实测记录，不引用外部推测。</p>
+<h3>1.2 背景</h3>
+<p>校园内的烟雾、跌倒、违停、聚集、消防通道占用等安全事件，主要依赖人工巡逻发现，存在发现滞后、记录分散、处置无追踪的问题。本系统尝试用本地 video 素材 + YOLOv8 目标检测自动发现疑似事件，经人工复核后按责任区域派发处置任务，形成"检测—复核—派发—处置—反馈—复查—归档"的完整闭环。</p>
+<p>系统为浏览器访问本机服务的单机演示形态，不部署公网、不做多路实时推流。开发团队为 5 名学生，周期约 8 周，选型原则是"在周期内做出可演示的完整闭环，不做技术储备"（见 <code>docs/01</code>）。</p>
+<h3>1.3 定义</h3>
+<table>
+<tr><th>术语</th><th>含义</th></tr>
+<tr><td>疑似事件（event）</td><td>算法检测并判定后推送到业务服务的待复核安全事件，状态见 <code>docs/05</code></td></tr>
+<tr><td>处置任务（disposal_task）</td><td>复核有效后按责任区域自动派发的处置任务</td></tr>
+<tr><td>岗位账号（post）</td><td>绑定责任区域、由值守人在操作时选择姓名的共享账号</td></tr>
+<tr><td>检测版素材</td><td>由原始视频离线抽帧为 480p/5fps 的推理输入素材</td></tr>
+<tr><td>双模型</td><td>通用模型筛类别 + 专项模型判火/烟/跌倒，同帧串行过两遍</td></tr>
+<tr><td>帧队列</td><td>算法侧有界队列，满则丢最旧帧，防止内存增长</td></tr>
+</table>
+<h2>2 需求与约束</h2>
+<h3>2.1 系统基本功能</h3>
+<p>系统功能覆盖 UC-01～UC-14（见 <code>docs/course/用例规约表.md</code>），按角色可分为：</p>
+<ul>
+<li><strong>检测接入</strong>：算法服务读取检测版素材、攒批推理、跟踪与规则判定、单向上报疑似事件（UC 检测接入部分）。</li>
+<li><strong>事件处置</strong>：待处理告警查看、人工复核、按区域自动派发、任务接单与反馈、处置结果复查、归档或退回（UC-03/04/06/11/12）。</li>
+<li><strong>管理配置</strong>：账号管理、责任区域与岗位账号配置、安保人员档案、摄像头管理、检测规则配置（UC-07/09/10/13/14）。</li>
+<li><strong>统计与查询</strong>：安全事件统计与导出、历史事件查询、系统日志（UC-05/08）。</li>
+<li><strong>认证与个人</strong>：登录、修改密码、查看个人信息（UC-01/02 及账号相关）。</li>
+</ul>
+<p>全部功能均已在 <code>openspec/specs/</code> 中有对应需求条目，并在 <code>docs/course/测试用例表.md</code> 中有测试用例覆盖。功能需求的详细口径见 <code>docs/course/03-软件需求说明书.md</code>。</p>
+<h3>2.2 性能要求</h3>
+<p>结合系统定位与演示规模，性能要求如下：</p>
+<table>
+<tr><th>项</th><th>要求</th><th>依据</th></tr>
+<tr><td>视频检测路数</td><td>演示 4 路稳定，压力测试支持 8 路</td><td><code>docs/02</code> §5 首版建议参数</td></tr>
+<tr><td>检测帧率</td><td>素材层面抽帧到 5 fps</td><td><code>docs/02</code> §3.2</td></tr>
+<tr><td>并发推理</td><td>8 路 @5fps 在 640 批 8 配置下 GPU 占用不超过约 22%</td><td><code>docs/02</code> §4 实测</td></tr>
+<tr><td>处置链响应</td><td>事件从上报到复核、派发、反馈可当场演示，各环节时间差可观察</td><td><code>docs/02</code> §8 演示拓扑</td></tr>
+<tr><td>稳定性</td><td>算法服务重启不补历史帧；业务服务短暂挂掉可缓存补推最近 50 条</td><td><code>docs/02</code> §7、<code>openspec/specs/detection-ingest</code></td></tr>
+</table>
+<h3>2.3 条件、假定与限制</h3>
+<ul>
+<li><strong>运行环境</strong>：一台开发机（RTX 4060 Laptop 8GB），MySQL 8.0、Python 3.11（业务）、独立 torch 环境（算法）、Node 20（前端）；浏览器访问本机服务。端口为前端 5173、业务服务 8000、算法服务 8001（仅内部上报不监听）、MySQL 3306（见 <code>docs/01</code>、<code>docs/08</code>）。</li>
+<li><strong>技術假定</strong>：素材为本地视频文件而非真实摄像头流；事件判定为"疑似"，需要人工复核；不做公网部署、不做多路实时推流。</li>
+<li><strong>周期与人力限制</strong>：约 8 周、5 名学生，选型以能在周期内完成闭环为准；明确不引入 Redis、Celery、Docker Compose（开发期）、TypeScript、SSR、GraphQL、微服务等（见 <code>docs/01</code> §7）。</li>
+<li><strong>数据限制</strong>：算法服务不连数据库，只向业务服务推送事件；权限、审计、去重逻辑集中在业务服务一处（见 <code>docs/02</code> §1）。</li>
+</ul>
+<h2>3 处理流程与数据流程</h2>
+<h3>3.1 处理流程</h3>
+<p>系统的处理流程按进程职责分为算法侧与业务侧两段，如图 02-1 所示。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d02-process-flow.png" alt="图 02-1 系统处理流程图">
+<figcaption>图 02-1 系统处理流程图</figcaption>
+</figure>
+<p>&#8203;</p>
+<p>算法侧：本地素材抽帧形成检测版素材，每路一个读帧线程只入队不推理；帧队列有界，满则丢最旧帧；攒够 4 帧触发推理；通用模型筛类别、专项模型判火烟跌倒，同帧串行过两遍；跟踪与规则判定完成区域、时序、去重与分级后，通过 <code>POST /api/infer/events</code> 单向上报。</p>
+<p>业务侧：接收事件后写入 <code>event</code> / <code>event_media</code>，权限、审计与去重逻辑在此一处完成；经 WebSocket 推送前端刷新；快照与片段写入 <code>static/</code>。算法服务不直接写库，两侧职责分离，算法侧崩溃不影响数据一致性。</p>
+<h3>3.2 数据流程</h3>
+<p>系统的数据流如图 02-2 所示，涉及两个处理过程、两类数据存储与两个外部实体。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d02-data-flow.png" alt="图 02-2 数据流图">
+<figcaption>图 02-2 数据流图</figcaption>
+</figure>
+<p>&#8203;</p>
+<p>主要数据流：本地视频素材流向"1.0 视频检测"（算法服务）；算法服务将事件 JSON 单向上报给"2.0 事件处置"（业务服务）；业务服务写入 D1 MySQL 数据库并保存快照片段到 D2 静态文件；浏览器用户经 HTTP 请求与 WebSocket 通知同业务服务交互，并从静态文件获取截图与片段。算法服务不连数据库、不判权限，权限与审计集中在业务服务。</p>
+<h2>4 技术可行性</h2>
+<h3>4.1 对所建议系统的说明</h3>
+<p>系统采用前后端分离 + 算法独立进程的三进程架构（见 <code>docs/02</code>、<code>docs/course/07-软件技术架构设计.md</code>）：</p>
+<ul>
+<li>前端 Vue 3 + Vite + Element Plus，按角色做路由守卫；</li>
+<li>业务服务 FastAPI + SQLAlchemy 2.0 + MySQL 8.0，负责账号权限、事件、任务、统计、日志；</li>
+<li>算法服务沿用已跑通的 Ultralytics YOLOv8 环境，负责读帧、推理、跟踪、规则判定；</li>
+<li>三进程通过 HTTP 单向通信，算法服务只推送事件，不访问数据库。</li>
+</ul>
+<p>技术栈均为团队已有基础或易上手的成熟组件，版本基线见 <code>docs/01</code>。</p>
+<h3>4.2 改进之处</h3>
+<p>相对"人工巡逻 + 分散记录"的现状，本系统的改进在于：</p>
+<ul>
+<li><strong>自动发现</strong>：用检测替代纯人工盯守，疑似事件自动入库，减少发现滞后；</li>
+<li><strong>闭环可追踪</strong>：复核、派发、处置、反馈、复查各环节有状态与日志，责任到人；</li>
+<li><strong>按区域路由</strong>：复核有效后按责任区域自动派发到岗位账号，避免人工转派遗漏；</li>
+<li><strong>证据留存</strong>：事件附截图与 10 秒片段，片段用原始素材按时间戳截取，保证清晰度；</li>
+<li><strong>配置可改</strong>：摄像头、检测区域、模型与阈值在管理页面配置，改完重启算法即生效。</li>
+</ul>
+<h3>4.3 技术条件可行性</h3>
+<p>关键证据是算法侧实测性能（<code>docs/02</code> §4，RTX 4060 Laptop 8GB，480p 输入，FP16 双模型，端到端含预处理、推理与 NMS）：</p>
+<table>
+<tr><th>输入尺寸</th><th>批大小</th><th>双模型单批耗时</th><th>等效吞吐</th><th>8 路 @5fps 占用</th></tr>
+<tr><td>640</td><td>1</td><td>14.8 ms</td><td>67.6 帧/秒</td><td>59%</td></tr>
+<tr><td>640</td><td>8</td><td>43.5 ms</td><td>184 帧/秒</td><td>22%</td></tr>
+<tr><td>480</td><td>8</td><td>31.0 ms</td><td>258 帧/秒</td><td>16%</td></tr>
+<tr><td>320</td><td>8</td><td>18.2 ms</td><td>439 帧/秒</td><td>9%</td></tr>
+</table>
+<p>结论：</p>
+<p>1. <strong>批处理是最大杠杆</strong>。批 1 时单帧约 8 ms，多为框架固定开销；批 8 时快近十倍。这说明算力瓶颈来自批大小而非显卡。</p>
+<p>2. <strong>8 路是安全的</strong>。640 批 8 配置下 8 路 @5fps 仅占 GPU 22%，双模型权重在 FP16 下合计仅 43 MiB 显存，显存不是约束。</p>
+<p>3. <strong>抽帧是关键前提</strong>。若按原始 25 fps 全帧率推理约需 200 帧/秒，会超出算力；把抽帧在素材层面做到 5 fps 后，负载降到 1/5。五类事件最小持续时间为秒级，5 fps 下仍有足够帧做确认。</p>
+<p>除性能外，其余技术条件均已具备：MySQL 8.0、Python 环境与前端工具链已就绪，YOLOv8 训练与推理链路已跑通，websocket 通知与 REST 接口在 <code>docs/04</code> 中有完整契约。</p>
+<h3>4.4 实施可行性</h3>
+<p>实施路径按里程碑推进（见 <code>docs/06</code> §6）：M1 骨架 + 一条链路打通（一条事件从检测到归档全程在页面操作）→ M2 多路 + 完整处置流 → M3 管理功能与统计 → M4 演示就绪（双机联调、连续演示 5 分钟不出错）。M1 是前提，M1 之后各模块可并行推进。</p>
+<p>主要风险与应对（见 <code>docs/06</code> §7）：责任区域缺岗位账号会导致事件卡在待指派，初始化脚本为 6 个区域各建一个岗位账号并在区域列表标红；岗位账号被停用则派发时校验账号状态；值守人不选姓名则服务端强制校验 <code>staffId</code> 返回 40001；模型效果不达预期时如实说明"疑似事件"定位并挑选检出稳定的演示素材。任务分解与前端页面清单见 <code>docs/06</code> §3、§4，团队按模块分工可覆盖全部工作。</p>
+<h2>5 经济可行性</h2>
+<h3>5.1 支出</h3>
+<p>本系统为课程项目，使用团队已有硬件与开源软件，无对外采购支出。主要投入为开发人力与已有设备的使用：</p>
+<ul>
+<li>硬件：开发机（RTX 4060 Laptop 8GB）与演示用第二台笔记本，均为团队已有设备，无新增采购。</li>
+<li>软件：MySQL、Python、Vue/Element Plus、Ultralytics YOLOv8 等均为开源组件，无授权费用。</li>
+<li>素材：视频素材来自公开来源与本地合成（见 <code>docs/09</code>），无采购成本。</li>
+</ul>
+<h3>5.2 收益</h3>
+<p>系统的直接收益体现在课程目标达成：完成一个可演示的检测与处置闭环，覆盖需求分析、设计、实现、测试全流程。定量化经济收益不适用本课程项目场景。</p>
+<blockquote>【待填：支出/收益合计及投资回收周期】——本项目无可靠财务数据，按规范不作估算；如需填写请由李星补充具体口径。</blockquote>
+<h2>6 法律与操作可行性</h2>
+<h3>6.1 法律方面</h3>
+<ul>
+<li>系统为课程作业，仅在本机演示，不部署公网、不对外提供服务，不涉及用户注册与个人信息收集。</li>
+<li>视频素材来自公开可查来源与本地合成，不含可识别个人身份的真实监控内容；测试素材来源见 <code>docs/09</code>。</li>
+<li>使用的开源组件按其许可证使用；账号密码与 JWT secret 存放于不入库的 <code>.env</code>，不写进仓库（见 <code>docs/01</code> §5）。</li>
+</ul>
+<h3>6.2 使用方面</h3>
+<ul>
+<li><strong>部署简单</strong>：浏览器访问本机服务即可，业务服务监听 <code>0.0.0.0:8000</code>，另一台机器通过 <code>http://192.168.50.2:8000</code> 访问，双机千兆网线直连（见 <code>docs/08</code>、<code>docs/02</code> §8）。</li>
+<li><strong>启动顺序明确</strong>：MySQL → 业务服务 → 算法服务 → 前端，算法启动时会健康检查业务服务，未就绪则重试不崩（见 <code>docs/02</code> §6）。</li>
+<li><strong>角色适配</strong>：系统管理员、安保人员、普通查看三类角色权限清晰；岗位账号按区域配置，换班不改配置、不重新登录，值守人操作时选择自己的姓名（见 <code>docs/08</code> §4）。</li>
+<li><strong>维护成本可控</strong>：规则、区域、摄像头可在管理页面配置，改完重启算法即生效；常见问题有对应处理说明（见 <code>docs/08</code> §5）。</li>
+</ul>
+<p>综合四方面分析：技术上，批处理实测证明 8 路 @5fps 在现有硬件上仅占 GPU 22%，功能需求均有对应 spec 与测试覆盖，实施路径清晰；经济上，无对外采购支出，作为课程项目投入可控；法律与操作上，本机演示、素材合规、部署与维护简单。本系统在当前条件下可行，可按既定里程碑继续推进至演示就绪。</p>
+</body>
+</html>

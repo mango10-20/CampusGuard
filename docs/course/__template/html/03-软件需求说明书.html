@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>03-软件需求说明书</title>
+<style>
+  body { font-family: "SimSun", "宋体", serif; color: #000; line-height: 1.6; font-size: 12pt; }
+  h1 { font-family: "SimHei", "黑体", sans-serif; font-size: 16pt; font-weight: normal; text-align: center; color: #000; margin: 12px 0; }
+  h2 { font-family: "SimHei", "黑体", sans-serif; font-size: 14pt; font-weight: normal; color: #000; margin: 18px 0 8px; }
+  h3 { font-family: "SimHei", "黑体", sans-serif; font-size: 12pt; font-weight: normal; color: #000; margin: 14px 0 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid #000; padding: 6px 10px; font-size: 12pt; color: #000; vertical-align: top; }
+  th { background: none; color: #000; font-weight: bold; }
+  figure { text-align: center; margin: 16px 0; }
+  figure img { max-width: 100%; }
+  figcaption { font-size: 12pt; color: #000; margin-top: 6px; }
+  pre { border: 1px solid #000; background: #fff; padding: 8px 12px; font-family: "Courier New", monospace; font-size: 10.5pt; margin: 10px 0; }
+  code { font-family: "Courier New", monospace; }
+  .cover { text-align: center; margin: 40px 0 30px; }
+  .cover .docno { font-size: 12pt; margin-bottom: 18px; }
+  .cover .title { font-family: "SimHei", "黑体", sans-serif; font-size: 22pt; margin: 12px 0; }
+  .cover .rule { border-bottom: 1px solid #000; margin: 12px auto; width: 70%; }
+  .cover .meta { font-size: 12pt; line-height: 1.9; margin-top: 18px; }
+  blockquote { margin: 10px 0; padding-left: 12px; border-left: 2px solid #000; color: #000; }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="docno">文档编号：CG_03</div>
+<div class="title">软件需求说明书</div>
+<div class="rule"></div>
+<div class="meta">校园安全事件检测与处置系统（CampusGuard）<br>课程：软件工程<br>班级：26软件工程1班专升本<br>指导教师：张晓龙<br>编 写 人：李星<br>日    期：2026-12-17</div>
+</div>
+<h2>文档信息</h2>
+<table>
+<tr><th>字段</th><th>值</th></tr>
+<tr><td>作者</td><td>李星</td></tr>
+<tr><td>创建日期</td><td>2026-12-17</td></tr>
+<tr><td>审核者</td><td>【待填：审核者】</td></tr>
+<tr><td>审核日期</td><td>【待填：审核日期】</td></tr>
+<tr><td>最后修订者</td><td>李星</td></tr>
+<tr><td>最后修订日期</td><td>2026-12-17</td></tr>
+<tr><td>文档类型</td><td>DOC</td></tr>
+</table>
+<h2>文档修订历史</h2>
+<table>
+<tr><th>版本号</th><th>修订日期</th><th>修订者</th><th>修订内容</th></tr>
+<tr><td>v1.0</td><td>2026-12-17</td><td>李星</td><td>新建文档（框架），编写第 1、2 章与第 4 章非功能需求，绘制系统功能模块图（图 03-1）</td></tr>
+<tr><td>v1.1</td><td>2026-12-17</td><td>甘湘川</td><td>新增 UC-01 用户登录、UC-02 修改密码、UC-09 责任区域与岗位账号配置的功能需求</td></tr>
+<tr><td>v1.2</td><td>2026-12-17</td><td>王耿炫</td><td>新增 UC-03 查看待处理告警、UC-08 历史事件查询、UC-10 安保人员档案的功能需求</td></tr>
+<tr><td>v1.3</td><td>2026-12-17</td><td>徐雪鹏</td><td>新增 UC-04 告警人工复核、UC-06 处置任务自动派发、UC-11 处置任务执行与反馈及任务取消的功能需求</td></tr>
+<tr><td>v1.4</td><td>2026-12-17</td><td>林炯汉</td><td>新增 UC-05 安全事件统计、UC-12 处置结果复查、UC-13 摄像头管理的功能需求</td></tr>
+<tr><td>v1.5</td><td>2026-12-17</td><td>李星</td><td>新增 UC-07 账号管理、UC-14 检测规则配置与算法检测接入功能需求，编写第 3.3 节系统总体需求，统稿</td></tr>
+</table>
+<hr>
+<h1>1 引言</h1>
+<h2>1.1 编写目的</h2>
+<p>本文档描述校园安全事件检测与处置系统（CampusGuard）需要实现的全部功能、运行环境与非功能约束，作为设计、编码、测试与验收的共同依据。文档以系统已实现的能力为准，功能条目与 <code>openspec/specs/</code> 的行为规格、接口契约和状态机保持一致。预期读者为开发组与测试人员。</p>
+<h2>1.2 背景</h2>
+<p>系统面向校园安保场景：摄像头视频由算法服务读取并判定疑似安全事件，业务服务负责复核、派发与处置闭环，前端供管理员与安保人员操作。待开发系统名称为“校园安全事件检测与处置系统（CampusGuard）”，任务提出者与开发者为课程项目组，用户为校园管理员与安保值守人员。系统采用 B/S 架构，浏览器访问本机服务，不部署公网。</p>
+<h2>1.3 定义</h2>
+<table>
+<tr><th>术语</th><th>含义</th></tr>
+<tr><td>事件（event）</td><td>算法判定出的疑似安全事件，经人工复核后进入处置或误报归档</td></tr>
+<tr><td>复核</td><td>人工判定告警为真实事件或误报的操作</td></tr>
+<tr><td>岗位账号</td><td>按保安亭（责任区域）设置的账号，电脑常驻登录，谁值守谁用</td></tr>
+<tr><td>个人账号</td><td>管理员、领导一人一号的账号，登录即绑定自然人</td></tr>
+<tr><td>自然人（staff）</td><td>实际值守的人员，操作复核/接单/反馈/复查时需从下拉选定</td></tr>
+<tr><td>区域（area）</td><td>责任区域，关联摄像头与岗位账号，是自动派发的路由依据</td></tr>
+<tr><td>自动派发</td><td>复核有效后按摄像头所属区域自动把任务派给该区域岗位账号</td></tr>
+<tr><td>eventKey</td><td>事件去重键，由摄像头编码、规则编号、事件类型与目标编号组成</td></tr>
+<tr><td>JWT</td><td>登录成功后签发的访问令牌，请求时以 Bearer 方式携带</td></tr>
+<tr><td>三进程</td><td>前端、业务服务（FastAPI）、算法服务三个独立进程同机运行</td></tr>
+</table>
+<h2>1.4 参考资料</h2>
+<ul>
+<li>项目功能与范围：<code>openspec/specs/</code>（27 份行为规格）</li>
+<li>接口与错误码：<code>docs/04-接口契约.md</code></li>
+<li>状态机与业务规则：<code>docs/05-状态机与业务规则.md</code></li>
+<li>数据库设计：<code>docs/03-数据库设计.md</code></li>
+<li>技术栈与工程约定：<code>docs/01-技术栈与工程约定.md</code></li>
+<li>架构与运行时：<code>docs/02-架构与运行时.md</code></li>
+<li>运行方式与账号清单：<code>docs/08-运行方式与账号清单.md</code></li>
+<li>用例规约：<code>docs/course/用例规约表.md</code></li>
+</ul>
+<hr>
+<h1>2 用户与运行环境</h1>
+<h2>2.1 目标</h2>
+<p>系统在有限算力下用算法替代人工持续盯屏，把“疑似事件”交给人工复核，再把有效事件自动派发到区域处置并形成闭环。设计目标是：五类专项事件（明火、烟雾、跌倒等）与通用事件稳定检出，复核与派发不依赖管理员逐单操作，全流程可追溯，8 路视频在检测版素材下可实时处理。</p>
+<h2>2.2 用户特点</h2>
+<p>系统有三类使用角色，权限逐层收敛：</p>
+<table>
+<tr><th>角色</th><th>典型用户</th><th>主要职责</th><th>权限特点</th></tr>
+<tr><td>系统管理员（admin）</td><td>保卫处管理人员</td><td>账号与配置维护、复核、复查、统计导出、日志查看</td><td>权限最全，是例外分支（人工指派、取消、复查）的执行者</td></tr>
+<tr><td>安保人员（guard）</td><td>各保安亭值守人</td><td>查看与复核本区域告警、接单、追加进度、提交反馈、复查退回后继续处理</td><td>以岗位账号登录，数据范围限本区域；不能访问账号、人员、规则、日志与导出</td></tr>
+<tr><td>普通查看（viewer）</td><td>领导或只读用户</td><td>查看事件、历史与统计</td><td>只读，无复核与任何写权限</td></tr>
+</table>
+<p>安保人员是流动的，岗位是固定的。岗位账号登录后会提示选择本人姓名，系统以“工位账号 + 自然人”两个维度记录操作人员；满足换班不改配置、账号数量与点位相等、区域即权限边界三点。</p>
+<h2>2.3 假定和约束</h2>
+<ul>
+<li>三进程同机运行：前端 5173、业务服务 8000、算法服务 8001（主动上报，不监听业务端口）、MySQL 3306；浏览器访问本机服务。</li>
+<li>业务服务不读视频、不加载模型；算法服务不连数据库、不判权限，只向业务服务推送事件。</li>
+<li>视频素材准备两份：原始版出截图与片段，检测版（480p、5 fps）做推理；抽帧在素材层面完成，运行时不做跳帧读取。</li>
+<li>不做多路实时推流；复核画面由事件截图与 10 秒片段承担。</li>
+<li>首版约束同一事件同时最多一个未完成任务，不做抢单、转派与班次表。</li>
+<li>系统不验证自报姓名，归因范围限于本区域在职人员；强身份认证不在本项目范围。</li>
+</ul>
+<hr>
+<h1>3 功能需求</h1>
+<h2>3.1 系统功能模块图</h2>
+<p>图 03-1 系统功能模块图（见 <code>imgs/d03-function-module.svg</code>）。系统分为六个功能块：认证与个人、告警复核与派发、任务处置、查询与统计、区域/摄像头/规则配置、算法检测接入。UC 编号与 <code>用例规约表.md</code> 一致。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d03-function-module.png" alt="图 03-1 系统功能模块图">
+<figcaption>图 03-1　系统功能模块图</figcaption>
+</figure>
+<p>&#8203;</p>
+<h2>3.2 各用例功能需求</h2>
+<h3>3.2.1 认证与个人</h3>
+<p><strong>UC-01 用户登录</strong>（P0）</p>
+<p>系统提供账号密码登录。用户输入用户名与密码，前端校验非空后提交 <code>POST /auth/login</code>；系统校验账号存在性、启用状态、锁定期与密码，通过后清零失败计数，返回令牌（有效期 8 小时）与用户信息（姓名、账号类型、角色、权限点、needSelectStaff 等），前端保存登录态并按角色渲染菜单。个人账号直接登录；岗位账号返回 <code>needSelectStaff: true</code>，前端弹出本区域在职人员选择，服务端强制校验所选 staff，缺失返回 40001。连续失败 5 次锁定 10 分钟（42301）；停用或已删除账号拒绝登录（40903）。成功记录最近登录时间与来源 IP。</p>
+<p><strong>UC-02 修改密码</strong>（P1）</p>
+<p>登录用户通过 <code>POST /auth/password</code> 修改自己的密码，新密码 8–32 字符。管理员重置后的账号首次登录被强制前往改密页，改密成功后用新密码重新登录。前端校验不通过时不发请求。</p>
+<p><strong>UC-07 账号管理</strong>（P1）</p>
+<p>管理员维护账号：列表支持按关键字、角色、状态、账号类型筛选分页（<code>GET /users</code>），详情见 <code>GET /users/{id}</code>；新增（<code>POST /users</code>）区分个人账号与岗位账号，岗位账号需绑定区域且同一区域仅保留一个启用岗位账号（40904）；<code>PUT /users/{id}</code> 改资料与角色、<code>PATCH /users/{id}/status</code> 启停、<code>POST /users/{id}/reset-password</code> 重置并清零失败计数、<code>DELETE /users/{id}</code> 逻辑删除；角色字典见 <code>GET /roles</code>。三个不可做的操作：停用或删除当前登录账号、删除有关联记录（复核过事件或负责任务）的账号（提示改为停用）。密码用 bcrypt 哈希，重置默认密码 <code>Campus@123</code>，重置后标记强制改密；所有账号写操作记系统日志。</p>
+<p><strong>UC-10 安保人员档案</strong>（P1）</p>
+<p>管理员维护自然人名录（<code>GET /staff</code>、<code>POST /staff</code>、<code>PUT /staff/{id}</code>、<code>PATCH /staff/{id}/status</code>），字段含姓名、电话、常驻区域、在职状态。列表默认只返回在职人员，可按区域过滤；人员不提供删除，离职通过状态切换，离职后不再出现在选人下拉，历史记录中的姓名仍保留。人员是岗位账号选人与归因的数据源。</p>
+<p><strong>UC-09 责任区域与岗位账号配置</strong>（P1）</p>
+<p>管理员维护责任区域（<code>GET /areas</code>、<code>POST /areas</code>、<code>PUT /areas/{id}</code>、<code>DELETE /areas/{id}</code>），列表含岗位账号、人员与摄像头数量及“是否可派发”标记。区域需保证一个启用的岗位账号，否则自动派发无法命中；区域未启用、无岗位账号或其下有摄像头时分别按规则拒绝。删除区域前必须迁走或删除其下摄像头（40901）。区域列表对未配岗位账号的情况标红提示，概览页提示无法自动派发的区域数。</p>
+<h3>3.2.2 告警复核与派发</h3>
+<p><strong>UC-03 查看待处理告警</strong>（P0）</p>
+<p>有事件查看权限的用户通过 <code>GET /events</code> 查看告警列表，支持按状态、类型、等级、时间范围与分页过滤；<code>GET /events/{id}</code> 查看详情（地点、时间、类型、等级、截图与处置记录），<code>GET /events/{id}/timeline</code> 查看复核、任务、反馈按时间合并的流水。岗位账号只看本区域数据。列表默认按时间倒序。</p>
+<p><strong>UC-04 告警人工复核</strong>（P0）</p>
+<p>有 <code>event:review</code> 权限的用户对 <code>pending</code> 事件复核（<code>POST /events/{id}/review</code>），结论为有效或误报。有效时按区域自动派发（见 UC-06）；无效时事件转 <code>false_alarm</code> 归档。复核需选本区域在职自然人（staff），服务端校验。并发用条件更新保证同一事件只能复核一次：受影响行数为 0 返回 40901。复核写 <code>event_review</code>、改 <code>event.status</code>、记系统日志并推送 <code>event.updated</code>；对非 <code>pending</code> 事件的复核请求一律拒绝。复选人数据源为岗位账号所属区域内启用的 staff。</p>
+<p><strong>UC-06 处置任务自动派发</strong>（P0）</p>
+<p>复核有效后系统自动按区域路由，不做人工挑人。链路为 <code>event.camera_id → camera.area_id → user(account_type='post' AND area_id=? AND status=1) → disposal_task.assignee_id</code>。三个条件须同时成立：摄像头已配区域、区域启用、区域有启用岗位账号；任一不成立则事件落 <code>pending_dispatch</code> 例外分支，由管理员人工指派（<code>POST /tasks</code>）。路由成功时事件转 <code>pending_accept</code>，同时创建任务与 <code>task_progress(create)</code>，任务字段由服务端生成：标题为“{区域名}{摄像头位置}{事件类型}核查”，内容按事件类型套模板，优先级跟随事件等级，时限为高 30 分钟/中 2 小时/低 4 小时，承接账号为该区域岗位账号；并推送 <code>task.assigned</code>。前四项在待接单阶段可由管理员修改，接单后不能再换承接账号。同一事件同时最多一个未完成任务。复核有效后由系统直接派发到区域岗位账号，管理员不参与主路径，只在路由条件不满足时处理人工指派。</p>
+<h3>3.2.3 任务处置</h3>
+<p><strong>UC-11 处置任务执行与反馈</strong>（P0）</p>
+<p>任务承接人（岗位账号值守人）执行处置：<code>GET /tasks</code> 与 <code>GET /tasks/{id}</code> 查看任务列表与详情（含进度流水与反馈）；<code>POST /tasks/{id}/accept</code> 接单，事件与任务转处理中；<code>POST /tasks/{id}/progress</code> 追加进度备注，不改状态；<code>POST /tasks/{id}/feedback</code> 提交现场反馈，<code>POST /tasks/{id}/feedback/media</code> 上传附件（multipart 单文件，限定类型与大小），事件转 <code>pending_recheck</code>。接单、提交反馈均需选本区域在职自然人，并记录工位与时间。任务超时不改状态，只在列表标记 <code>overdue: true</code> 并推送一次 <code>task.timeout</code>。管理员可对 <code>pending_accept</code>/<code>processing</code> 的任务取消（<code>POST /tasks/{id}/cancel</code>，需 <code>task:dispatch</code>、原因必填），任务转 <code>cancelled</code>、事件退回 <code>pending_dispatch</code>，可经人工指派重新生成任务；<code>pending_recheck</code>、<code>done</code>、<code>cancelled</code> 不可取消。</p>
+<p><strong>UC-12 处置结果复查</strong>（P0）</p>
+<p>管理员对 <code>pending_recheck</code> 的事件通过 <code>POST /tasks/{id}/recheck</code> 复查：通过则写复查记录（<code>event_review</code> 复查通过）与 <code>task_progress(complete)</code>、任务转 <code>done</code>、事件转 <code>archived</code>；退回则写复查记录与 <code>task_progress(return)</code>、任务与事件回到 <code>processing</code> 并通知承接人整改。复查需选自然人，用条件更新保证并发互斥，非 <code>pending_recheck</code> 状态返回 40901。归档为终态，不可再修改或重复复查。</p>
+<h3>3.2.4 查询与统计</h3>
+<p><strong>UC-05 安全事件统计</strong>（P2）</p>
+<p>系统提供统计与态势展示：<code>GET /statistics/overview</code> 返回事件总数、复核有效率、闭环率、平均处置时长四项指标卡；<code>GET /statistics/trend</code> 按日趋势；<code>GET /statistics/by-type</code> 与 <code>GET /statistics/by-area</code> 返回类型与区域分布；管理员可用 <code>GET /statistics/export</code>（<code>format=xlsx|pdf</code>）导出报表，页面提供打印视图（<code>window.print()</code>，A4，仅打印时显示报表内容）。指标口径唯一：事件总数按StartTime在时间区间内计数；复核有效率为有效事件数除以已复核事件数；闭环率为归档事件数除以复核有效事件数；平均处置时长按 <code>done</code> 任务的完成时间减创建时间求均值。<code>GET /logs</code> 供管理员按模块、用户、时间查询操作日志。</p>
+<p><strong>UC-08 历史事件查询</strong>（P1）</p>
+<p>用户通过 <code>GET /events?terminal=true</code> 检索终态（已归档、误报归档）事件，支持按时间范围、事件类型、状态过滤与分页；列表展示处置结果摘要，进入详情可查看截图证据与完整处置记录。前端对起止日期倒置做拦截提示。查询操作记系统日志。</p>
+<h3>3.2.5 区域、摄像头与规则配置</h3>
+<p><strong>UC-13 摄像头管理</strong>（P2）</p>
+<p>管理员维护摄像头档案（<code>GET /cameras</code>、<code>POST /cameras</code>、<code>PUT /cameras/{id}</code>），字段含编号、名称、所属区域、场景、素材路径与帧率；<code>PATCH /cameras/{id}/status</code> 仅切换分析开关（<code>enabled</code>），不改变在线状态。列表展示在线状态与最近帧缩略图，30 秒更新一次。检测区域通过 <code>GET /cameras/{id}/regions</code>、<code>POST /regions</code>、<code>PUT /regions/{id}</code>、<code>DELETE /regions/{id}</code> 维护，删除区域时相关规则与事件的区域引用自动置空。</p>
+<p><strong>UC-14 检测规则配置</strong>（P2）</p>
+<p>管理员维护检测规则（<code>GET /rules</code>、<code>POST /rules</code>、<code>PUT /rules/{id}</code>、<code>DELETE /rules/{id}</code>），按摄像头与事件类型配置命中类别、置信度阈值、连续帧、最短持续、容忍中断、静止阈值、冷却时间与生效时段；模型版本见 <code>GET /models</code>、<code>GET /models/active</code>。删除规则时历史事件的规则引用自动置空、不删事件。规则以数据库为准，算法服务健康探活后通过 <code>GET /api/v1/infer/config</code> 拉取五段配置并原子写入本地文件后加载，拉取失败保留原文件，<code>--no-sync-config</code> 可跳过；配置保存后下次判定即生效。所有写操作记系统日志。</p>
+<h3>3.2.6 算法检测接入（无界面用例）</h3>
+<p>算法服务为系统提供事件来源，不直接对用户暴露界面：双模型（通用 + 专项）对 480p/5fps 检测版素材逐帧推理，经区域判定、时序确认、去重与分级后，通过 <code>POST /api/infer/events</code> 向业务服务上报事件的开启、更新与结束。去重键为 <code>cameraCode|ruleId|eventType|targetId</code>，同一键在事件未结束期间幂等；火、烟、跌倒为“存在即事件”，靠连续命中帧确认，入侵、违停、通道占用为“状态持续即事件”，靠停留时长与是否移动确认。事件截图与片段从原始素材按时间戳截取。算法另通过 <code>POST /api/infer/heartbeat</code> 上报心跳，<code>GET /api/infer/health</code> 做健康检查；超过 90 秒无心跳的摄像头由后台扫描置为离线，只改在线状态不改分析开关。上报使用内部令牌鉴权，算法服务不访问数据库、不判权限。</p>
+<h2>3.3 系统总体需求</h2>
+<ul>
+<li><strong>单向数据流</strong>：本地素材 → 算法服务推理与规则判定 → POST 事件 → 业务服务落库与 WebSocket 推送 → 前端刷新；业务服务不反向调用算法服务（运维健康检查除外）。</li>
+<li><strong>状态闭环</strong>：事件经待复核 → 待接单 → 处理中 → 待复查 → 已归档（或误报归档），加待派发例外分支与取消回退；任务状态与事件状态一一联动。</li>
+<li><strong>权限一致</strong>：三种角色按权限点校验，权限点在角色字典里统一维护，接口统一鉴权；岗位账号的数据范围限本区域。</li>
+<li><strong>全程可追溯</strong>：所有状态转移写系统日志，复核、接单、反馈、复查同时记工位账号与自然人两个维度。</li>
+<li><strong>实时性</strong>：前端通过 WebSocket 接收事件、任务与超时通知，断线重连后主动补取列表，不依赖消息补偿。</li>
+<li><strong>并发安全</strong>：复核、指派、接单、复查等状态转移用带原状态条件的更新实现互斥，冲突返回 40901。</li>
+<li><strong>配置生效</strong>：区域、摄像头、规则、模型配置以数据库为准，算法启动拉取配置，页面改完配置后下次判定即生效。</li>
+</ul>
+<hr>
+<h1>4 非功能需求</h1>
+<h2>4.1 性能</h2>
+<ul>
+<li>480p 检测版素材、5 fps，双模型批处理：640 输入批 8 时单批约 43.5 ms，等效 184 帧/秒，8 路@5fps 约占 GPU 22%；480 输入批 8 约 31.0 ms。首版固定 480 尺寸、批 4。</li>
+<li>两模型 FP16 权重合计约 43 MiB 显存，显存不是约束；批处理是主要性能杠杆。</li>
+<li>帧队列每路上限 8 帧，满则丢最旧；片段用原始素材流拷贝截取，不维护内存环形缓冲。</li>
+</ul>
+<h2>4.2 输入输出</h2>
+<ul>
+<li>接口层字段统一 camelCase，数据库与模型层 snake_case，由 Pydantic 别名转换。</li>
+<li>时间统一 ISO 8601 带时区（如 <code>2026-12-15T00:12:33+08:00</code>）。</li>
+<li>统一响应结构 <code>{code, message, data}</code>；分页请求 <code>page</code>（从 1 起）与 <code>size</code>（默认 20，上限 100），返回 <code>items/total/page/size</code>。</li>
+<li>反馈附件为 multipart 单文件，限定图片类型与大小（超过 5 MB 拒绝）。</li>
+</ul>
+<h2>4.3 数据管理</h2>
+<ul>
+<li>MySQL 8.0 持久化全部业务数据，共 18 张表；账号密码用 bcrypt 哈希，密钥与数据库连接写在 <code>server/.env</code>，不进 Git。</li>
+<li>账号、区域、摄像头、规则采用逻辑删除或引用置空，历史记录不因配置删除而丢失。</li>
+<li>事件去重键只在未结束期间唯一，关闭后进入冷却期，同一键可再次开启新事件。</li>
+</ul>
+<h2>4.4 故障处理</h2>
+<ul>
+<li>算法服务挂掉：无新事件，业务与历史功能正常；重启后从当前时间继续，不补历史帧。</li>
+<li>业务服务挂掉：算法侧本地缓存最近 50 条事件，恢复后补推，超出丢弃并记日志。</li>
+<li>摄像头素材缺失：该路标记离线，其余路继续；数据库连接断开由连接池重连，连续失败返回 503。</li>
+<li>WebSocket 断开：前端重连后主动补取列表。统一错误码见 <code>docs/04</code> §1.2（40001 参数、40101/40102 鉴权、40301 权限、40401 不存在、40901 状态冲突、40902 唯一性、40903 停用、40904 区域已有岗位账号、42301 锁定、50201 算法不可用等）。</li>
+</ul>
+<h2>4.5 接口与运行环境</h2>
+<ul>
+<li>接口前缀 <code>/api/v1</code>，REST 风格，除登录与算法内部接口外均需 <code>Authorization: Bearer &lt;jwt&gt;</code>；调试入口 <code>http://127.0.0.1:8000/docs</code>。</li>
+<li>前端 Vue 3 + Vite + Element Plus，业务后端 FastAPI + SQLAlchemy 2.0 + PyMySQL，算法沿用 Ultralytics YOLOv8 8.4.235 与 OpenCV。</li>
+<li>浏览器访问本机服务，不做公网部署；业务服务监听 <code>0.0.0.0:8000</code> 时可由同网段另一台机器通过 <code>http://192.168.50.2:8000</code> 访问。</li>
+<li>明确不引入 Redis、Celery、Docker Compose（开发期）、TypeScript、SSR、GraphQL 与微服务拆分。</li>
+</ul>
+</body>
+</html>

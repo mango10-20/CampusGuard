@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" width="1000" height="660" font-family="'SimSun','宋体',serif" role="img">
+  <title>CampusGuard 系统功能模块图</title>
+  <desc>黑白功能模块结构图：系统分为认证与个人、告警复核与派发、任务处置、查询与统计、区域摄像头与规则配置、检测接入六个模块，标注对应 UC 编号。</desc>
+
+  <rect x="0" y="0" width="1000" height="660" fill="#ffffff"/>
+  <text x="500" y="40" text-anchor="middle" font-size="17" fill="#000000">校园安全事件检测与处置系统 · 功能模块</text>
+
+  <!-- 系统边界 -->
+  <rect x="40" y="64" width="920" height="540" fill="none" stroke="#000000" stroke-width="1.4"/>
+
+  <!-- 顶层：认证与个人 -->
+  <rect x="70" y="96" width="860" height="120" fill="none" stroke="#000000" stroke-width="1.1"/>
+  <text x="86" y="118" font-size="14" fill="#000000">认证与个人</text>
+  <line x1="70" y1="126" x2="930" y2="126" stroke="#000000" stroke-width="0.8"/>
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <rect x="86" y="140" width="190" height="60"/>
+    <rect x="300" y="140" width="190" height="60"/>
+    <rect x="514" y="140" width="190" height="60"/>
+    <rect x="728" y="140" width="186" height="60"/>
+  </g>
+  <g font-size="12.5" fill="#000000" text-anchor="middle">
+    <text x="181" y="164">UC-01 用户登录</text><text x="181" y="184">账号密码 / 选人</text>
+    <text x="395" y="164">UC-02 修改密码</text><text x="395" y="184">8–32 字符</text>
+    <text x="609" y="164">UC-07 账号管理</text><text x="609" y="184">个人 / 岗位账号</text>
+    <text x="821" y="164">UC-10 安保人员档案</text><text x="821" y="184">自然人 / 在职状态</text>
+  </g>
+
+  <!-- 中层左：告警复核与派发 -->
+  <rect x="70" y="236" width="420" height="170" fill="none" stroke="#000000" stroke-width="1.1"/>
+  <text x="86" y="258" font-size="14" fill="#000000">告警复核与派发</text>
+  <line x1="70" y1="266" x2="490" y2="266" stroke="#000000" stroke-width="0.8"/>
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <rect x="86" y="280" width="180" height="52"/>
+    <rect x="286" y="280" width="188" height="52"/>
+    <rect x="86" y="344" width="388" height="46"/>
+  </g>
+  <g font-size="12.5" fill="#000000" text-anchor="middle">
+    <text x="176" y="304">UC-03 查看告警</text><text x="176" y="322">列表 / 详情</text>
+    <text x="380" y="304">UC-04 人工复核</text><text x="380" y="322">有效 / 误报</text>
+    <text x="280" y="372">UC-06 处置任务自动派发（按区域路由 · 例外转人工指派）</text>
+  </g>
+
+  <!-- 中层右：任务处置 -->
+  <rect x="510" y="236" width="420" height="170" fill="none" stroke="#000000" stroke-width="1.1"/>
+  <text x="526" y="258" font-size="14" fill="#000000">任务处置</text>
+  <line x1="510" y1="266" x2="930" y2="266" stroke="#000000" stroke-width="0.8"/>
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <rect x="526" y="280" width="388" height="46"/>
+    <rect x="526" y="338" width="188" height="52"/>
+    <rect x="726" y="338" width="188" height="52"/>
+  </g>
+  <g font-size="12.5" fill="#000000" text-anchor="middle">
+    <text x="720" y="308">UC-11 任务执行与反馈（接单 / 进度 / 附件）</text>
+    <text x="620" y="362">UC-12 处置结果复查</text><text x="620" y="380">通过 / 退回</text>
+    <text x="820" y="362">任务取消</text><text x="820" y="380">事件退回待派发</text>
+  </g>
+
+  <!-- 下层左：查询与统计 -->
+  <rect x="70" y="426" width="420" height="160" fill="none" stroke="#000000" stroke-width="1.1"/>
+  <text x="86" y="448" font-size="14" fill="#000000">查询与统计</text>
+  <line x1="70" y1="456" x2="490" y2="456" stroke="#000000" stroke-width="0.8"/>
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <rect x="86" y="470" width="388" height="44"/>
+    <rect x="86" y="526" width="180" height="44"/>
+    <rect x="286" y="526" width="188" height="44"/>
+  </g>
+  <g font-size="12.5" fill="#000000" text-anchor="middle">
+    <text x="280" y="497">UC-05 安全事件统计（概览 / 趋势 / 分布 / 导出）</text>
+    <text x="176" y="553">UC-08 历史事件查询</text>
+    <text x="380" y="553">操作日志查询</text>
+  </g>
+
+  <!-- 下层右：区域摄像头与规则配置 -->
+  <rect x="510" y="426" width="420" height="160" fill="none" stroke="#000000" stroke-width="1.1"/>
+  <text x="526" y="448" font-size="14" fill="#000000">区域 · 摄像头 · 规则配置</text>
+  <line x1="510" y1="456" x2="930" y2="456" stroke="#000000" stroke-width="0.8"/>
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <rect x="526" y="470" width="120" height="44"/>
+    <rect x="658" y="470" width="120" height="44"/>
+    <rect x="790" y="470" width="124" height="44"/>
+    <rect x="526" y="526" width="388" height="44"/>
+  </g>
+  <g font-size="12" fill="#000000" text-anchor="middle">
+    <text x="586" y="497">UC-09 责任区域</text>
+    <text x="718" y="497">UC-13 摄像头</text>
+    <text x="852" y="497">检测区域</text>
+    <text x="720" y="553">UC-14 检测规则配置（阈值 / 连续帧 / 冷却 / 生效时段）</text>
+  </g>
+
+  <!-- 底部：检测接入 -->
+  <rect x="70" y="606" width="860" height="0" fill="none"/>
+  <text x="500" y="616" text-anchor="middle" font-size="12" fill="#000000">检测接入（算法服务）：双模型推理 · 规则判定 · 去重冷却 · POST 事件上报 · 心跳与配置同步（无界面 UC）</text>
+</svg>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" width="1000" height="660" font-family="'SimSun','宋体',serif" role="img">
+  <title>系统管理员用例图</title>
+  <desc>黑白 UML 用例图：系统管理员参与者与系统边界内的核心用例，细实线关联；共参与用例见底部文字注记，成员姓名不进图。</desc>
+  <rect x="0" y="0" width="1000" height="660" fill="#ffffff"/>
+  <text x="640" y="34" text-anchor="middle" font-size="16" fill="#000000">系统管理员用例图</text>
+
+  <!-- 系统边界 -->
+  <rect x="330" y="56" width="620" height="510" fill="none" stroke="#000000" stroke-width="1.2"/>
+  <text x="640" y="80" text-anchor="middle" font-size="14" fill="#000000">校园安全事件检测与处置系统</text>
+
+  <!-- Actor：系统管理员（左） -->
+  <g stroke="#000000" stroke-width="1.2" fill="none">
+    <circle cx="150" cy="306" r="12"/>
+    <line x1="150" y1="318" x2="150" y2="348"/>
+    <line x1="150" y1="326" x2="128" y2="340"/>
+    <line x1="150" y1="326" x2="172" y2="340"/>
+    <line x1="150" y1="348" x2="132" y2="372"/>
+    <line x1="150" y1="348" x2="168" y2="372"/>
+  </g>
+  <text x="150" y="394" text-anchor="middle" font-size="13" fill="#000000">系统管理员</text>
+
+  <!-- 用例椭圆：管理员核心用例（3 列 × 3 行） -->
+  <g fill="none" stroke="#000000" stroke-width="1.1">
+    <ellipse cx="470" cy="160" rx="88" ry="21"/>
+    <ellipse cx="660" cy="160" rx="88" ry="21"/>
+    <ellipse cx="850" cy="160" rx="88" ry="21"/>
+    <ellipse cx="470" cy="272" rx="88" ry="21"/>
+    <ellipse cx="660" cy="272" rx="88" ry="21"/>
+    <ellipse cx="850" cy="272" rx="88" ry="21"/>
+    <ellipse cx="470" cy="384" rx="88" ry="21"/>
+    <ellipse cx="660" cy="384" rx="88" ry="21"/>
+    <ellipse cx="850" cy="384" rx="88" ry="21"/>
+  </g>
+  <g font-size="11" fill="#000000" text-anchor="middle" dominant-baseline="central">
+    <text x="470" y="160">UC-01 用户登录</text>
+    <text x="660" y="160">UC-04 告警人工复核</text>
+    <text x="850" y="160">UC-07 账号管理</text>
+    <text x="470" y="272">UC-09 责任区域与岗位账号配置</text>
+    <text x="660" y="272">UC-10 安保人员档案维护</text>
+    <text x="850" y="272">UC-12 处置结果复查</text>
+    <text x="470" y="384">UC-13 摄像头管理</text>
+    <text x="660" y="384">UC-14 检测规则配置</text>
+    <text x="850" y="384">UC-05 安全事件统计（导出）</text>
+  </g>
+
+  <!-- 关联线：管理员 → 各核心用例 -->
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <line x1="168" y1="300" x2="382" y2="160"/>
+    <line x1="168" y1="306" x2="572" y2="160"/>
+    <line x1="168" y1="312" x2="762" y2="160"/>
+    <line x1="168" y1="320" x2="382" y2="272"/>
+    <line x1="168" y1="326" x2="572" y2="272"/>
+    <line x1="168" y1="332" x2="762" y2="272"/>
+    <line x1="168" y1="340" x2="382" y2="384"/>
+    <line x1="168" y1="346" x2="572" y2="384"/>
+    <line x1="168" y1="352" x2="762" y2="384"/>
+  </g>
+
+  <text x="640" y="468" text-anchor="middle" font-size="11.5" fill="#000000">管理员另参与：UC-02 修改密码、UC-03 查看待处理告警、UC-08 历史事件查询；</text>
+  <text x="640" y="488" text-anchor="middle" font-size="11.5" fill="#000000">UC-06 仅在「待派发」例外分支人工指派（主路径由系统自动派发）。</text>
+  <text x="500" y="636" text-anchor="middle" font-size="11" fill="#000000">说明：共参与 13 个用例（除 UC-11 仅安保）；图内为核心用例，完整清单与规约见正文及用例规约表.md。</text>
+</svg>

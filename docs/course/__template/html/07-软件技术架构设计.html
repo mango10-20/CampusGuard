@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>07-软件技术架构设计</title>
+<style>
+  body { font-family: "SimSun", "宋体", serif; color: #000; line-height: 1.6; font-size: 12pt; }
+  h1 { font-family: "SimHei", "黑体", sans-serif; font-size: 16pt; font-weight: normal; text-align: center; color: #000; margin: 12px 0; }
+  h2 { font-family: "SimHei", "黑体", sans-serif; font-size: 14pt; font-weight: normal; color: #000; margin: 18px 0 8px; }
+  h3 { font-family: "SimHei", "黑体", sans-serif; font-size: 12pt; font-weight: normal; color: #000; margin: 14px 0 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid #000; padding: 6px 10px; font-size: 12pt; color: #000; vertical-align: top; }
+  th { background: none; color: #000; font-weight: bold; }
+  figure { text-align: center; margin: 16px 0; }
+  figure img { max-width: 100%; }
+  figcaption { font-size: 12pt; color: #000; margin-top: 6px; }
+  pre { border: 1px solid #000; background: #fff; padding: 8px 12px; font-family: "Courier New", monospace; font-size: 10.5pt; margin: 10px 0; }
+  code { font-family: "Courier New", monospace; }
+  .cover { text-align: center; margin: 40px 0 30px; }
+  .cover .docno { font-size: 12pt; margin-bottom: 18px; }
+  .cover .title { font-family: "SimHei", "黑体", sans-serif; font-size: 22pt; margin: 12px 0; }
+  .cover .rule { border-bottom: 1px solid #000; margin: 12px auto; width: 70%; }
+  .cover .meta { font-size: 12pt; line-height: 1.9; margin-top: 18px; }
+  blockquote { margin: 10px 0; padding-left: 12px; border-left: 2px solid #000; color: #000; }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="docno">文档编号：CG_07</div>
+<div class="title">软件技术架构设计</div>
+<div class="rule"></div>
+<div class="meta">校园安全事件检测与处置系统（CampusGuard）<br>课程：软件工程<br>班级：26软件工程1班专升本<br>指导教师：张晓龙<br>编 写 人：李星<br>日    期：2026-12-17</div>
+</div>
+<h2>文档信息</h2>
+<table>
+<tr><th>字段</th><th>值</th></tr>
+<tr><td>作者</td><td>李星</td></tr>
+<tr><td>创建日期</td><td>2026-12-17</td></tr>
+<tr><td>审核者</td><td>【待填：审核者】</td></tr>
+<tr><td>审核日期</td><td>【待填：审核日期】</td></tr>
+<tr><td>最后修订者</td><td>李星</td></tr>
+<tr><td>最后修订日期</td><td>2026-12-17</td></tr>
+<tr><td>文档类型</td><td>DOC</td></tr>
+</table>
+<h2>文档修订历史</h2>
+<table>
+<tr><th>版本号</th><th>修订日期</th><th>修订者</th><th>修订内容</th></tr>
+<tr><td>v1.0</td><td>2026-12-17</td><td>李星</td><td>新建文档（框架），编写第 1、2 章</td></tr>
+<tr><td>v1.1</td><td>2026-12-17</td><td>李星</td><td>绘制逻辑分层架构图（图 07-1）与物理部署架构图（图 07-2），编写第 3 章</td></tr>
+<tr><td>v1.2</td><td>2026-12-17</td><td>李星</td><td>绘制领域类图（图 07-3）与数据库 ER 图（图 07-4），编写第 4 章</td></tr>
+<tr><td>v1.3</td><td>2026-12-17</td><td>李星</td><td>绘制事件与任务状态机图（图 07-5）与关键业务时序图（图 07-6），编写第 5 章</td></tr>
+<tr><td>v1.4</td><td>2026-12-17</td><td>李星</td><td>编写第 6 章关键技术方案（检测链路、规则层、实时推送、配置同步）与第 7 章开发策略与复用，统稿</td></tr>
+</table>
+<hr>
+<h1>1 文档简介</h1>
+<h2>1.1 编写目的</h2>
+<p>本文档描述校园安全事件检测与处置系统（CampusGuard）的总体架构、领域与数据模型、状态与时序以及关键技术方案，说明系统如何分层、如何部署、数据如何组织、状态如何流转。文档面向开发组，用来统一各模块对结构、接口和口径的理解，作为编码、集成与评审的依据。架构事实取自 <code>docs/01</code> 技术栈与工程约定、<code>docs/02</code> 架构与运行时、<code>docs/03</code> 数据库设计、<code>docs/05</code> 状态机与业务规则、<code>schema.sql</code> 与 <code>openspec/specs/</code>，不写尚未实现的功能。</p>
+<h2>1.2 文档范围</h2>
+<p>本文覆盖六类图与对应说明：逻辑分层架构、物理部署架构、领域类图、数据库 ER 图、事件与任务状态机、关键业务时序。功能需求见《软件需求说明书》，接口细节见 <code>docs/04</code>，业务规则与状态口径见 <code>docs/05</code>。本文不重复抄写这些内容，只在架构层面引用。</p>
+<h2>1.3 参考资料</h2>
+<table>
+<tr><th>编号</th><th>资料</th><th>用途</th></tr>
+<tr><td>[1]</td><td><code>docs/01-技术栈与工程约定.md</code></td><td>技术选型、端口、目录结构与工程约定</td></tr>
+<tr><td>[2]</td><td><code>docs/02-架构与运行时.md</code></td><td>进程模型、数据流、视频处理策略、实测性能</td></tr>
+<tr><td>[3]</td><td><code>docs/03-数据库设计.md</code></td><td>18 张表字段含义、设计取舍</td></tr>
+<tr><td>[4]</td><td><code>docs/05-状态机与业务规则.md</code></td><td>事件/任务状态、派发路由、判定口径</td></tr>
+<tr><td>[5]</td><td><code>docs/schema.sql</code></td><td>表结构与外键的权威定义</td></tr>
+<tr><td>[6]</td><td><code>openspec/specs/</code></td><td>detection-ingest、vision-detection、realtime-push、config-sync 等行为规格</td></tr>
+<tr><td>[7]</td><td><code>docs/04-接口契约.md</code></td><td>端点、错误码与消息结构</td></tr>
+</table>
+<h1>2 架构设计目标与原则</h1>
+<h2>2.1 关键功能</h2>
+<p>系统对校园监控视频做自动检测，识别明火、烟雾、跌倒、禁区入侵、违停、消防通道占用六类事件，生成待复核告警；人工复核有效后按事件发生区域自动派发处置任务，岗位账号接单、反馈，管理员复查后归档。配套账号权限、摄像头与规则配置、事件查询与统计、操作日志。功能清单与 UC-01～UC-14 对应，见《软件需求说明书》。</p>
+<h2>2.2 关键质量需求</h2>
+<ul>
+<li><strong>数据一致性</strong>：算法服务只推送事件，不直接写库；权限、审计、去重逻辑集中在业务服务一处，算法侧崩溃不影响数据一致性。</li>
+<li><strong>可追溯</strong>：每次状态转移都写 <code>system_log</code>，复核、接单、反馈、复查同时记账号与自然人两个维度。</li>
+<li><strong>低延迟</strong>：检测版素材在素材层面降到 480p/5fps，攒批推理；8 路 @5fps 在双模型批 8 下占 GPU 约 22%。</li>
+<li><strong>可降级</strong>：算法服务或业务服务单独挂掉时，另一路的核心功能不受影响；业务不可用期间算法侧缓存最近 50 条事件按序补推。</li>
+<li><strong>可配置</strong>：检测阈值、时长、冷却等参数存 <code>detection_rule</code>，不写死在代码里，页面改规则后一次运行即可生效。</li>
+</ul>
+<h2>2.3 设计原则</h2>
+<p>选型以「八周内做出能演示、能答辩的完整闭环」为准，不做技术储备：单体分层、同步 ORM、REST 接口、单条 WebSocket，明确不用 Redis、Celery、Docker Compose（开发期）、TypeScript、SSR、GraphQL 与微服务拆分。整体按三进程部署、按域分表、按状态机推进业务，分层纪律是「<code>routers</code> 只做参数校验与调用，业务规则写在 <code>services</code>，SQL 只出现在 <code>models</code> 与 <code>services</code>」。选型的完整理由见 <code>docs/01</code> 第 7 节。</p>
+<h1>3 系统总体架构</h1>
+<h2>3.1 逻辑分层架构</h2>
+<p>系统自上而下分为展示层、接口层、业务逻辑层、数据访问层与存储层，算法服务作为独立进程通过内部接口单向上报事件（图 07-1）。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d07-layer-arch.png" alt="图 07-1 系统逻辑分层架构图">
+<figcaption>图 07-1 系统逻辑分层架构图</figcaption>
+</figure>
+<p>&#8203;</p>
+<p>展示层用 Vue 3 + Vite + Element Plus，负责页面、路由守卫、表单与 ECharts 统计图表，只做渲染与交互，不做业务判定。接口层是 FastAPI 的 <code>routers</code>，提供 REST API（JWT 鉴权）、<code>/ws</code> WebSocket、内部接口 <code>/api/v1/infer/*</code> 与 <code>/static</code> 静态挂载。业务逻辑层是 <code>services</code>，账号权限、事件与复核、派发与处置、统计与日志的规则集中在此。数据访问层是 SQLAlchemy 2.0 的 <code>models</code>，按权限组织、设备事件、处置支撑三域组织。存储层是 MySQL 8.0 的 18 张表与 <code>static/</code> 媒体目录。</p>
+<p>算法服务独立运行，从检测版素材读帧、攒批推理、规则判定、去重冷却分级后，用 <code>X-Internal-Token</code> 调 <code>POST /api/v1/infer/events</code> 上报，并向业务服务做健康检查与配置拉取。实线为进程内调用，虚线为跨进程 HTTP；算法服务不连数据库、不判权限，业务服务不读视频、不加载模型。这一约束使权限、审计与去重逻辑只有一处，算法侧崩溃不影响数据一致性。</p>
+<h2>3.2 物理部署架构</h2>
+<p>系统三进程加一个数据库，部署在同一台机器上（图 07-2）。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d07-deployment.png" alt="图 07-2 系统物理部署架构图">
+<figcaption>图 07-2 系统物理部署架构图</figcaption>
+</figure>
+<p>&#8203;</p>
+<table>
+<tr><th>进程</th><th>端口</th><th>职责</th><th>不做什么</th></tr>
+<tr><td>前端 Vite（或构建产物）</td><td>5173 / 8000</td><td>页面渲染、路由权限、表单</td><td>不做业务判定</td></tr>
+<tr><td>业务服务 FastAPI</td><td>8000</td><td>账号权限、事件、任务、统计、日志、静态文件</td><td>不读视频、不加载模型</td></tr>
+<tr><td>算法服务</td><td>8001</td><td>读帧、推理、跟踪、规则判定、生成事件</td><td>不连数据库、不判权限</td></tr>
+<tr><td>MySQL 8.0</td><td>3306</td><td>全部持久化</td><td>—</td></tr>
+</table>
+<p>开发期前端用 Vite 代理把 <code>/api</code> 与 <code>/ws</code> 转发到 8000，避免 CORS。构建产物挂在业务服务上，不额外装 nginx。素材分两份：<code>media/</code> 放原始版与检测版（480p/5fps），算法服务只读检测版推理、用原始版截证据片段；<code>static/</code> 放截图、片段与缩略图，由业务服务以 <code>/static</code> 挂载。模型权重在 <code>yolov8/runs/</code> 与 <code>yolov8/yolov8s.pt</code>，按仓库根解析。</p>
+<p>启动顺序为 MySQL → 业务服务 → 算法服务 → 前端；关闭顺序相反，算法服务收到退出信号后先停读帧线程、处理完队列剩余帧再退出。演示时业务服务监听 <code>0.0.0.0:8000</code>，两台机器千兆网线直连（192.168.50.2 / 192.168.50.1，延迟 2 ms），游戏本跑业务+算法+MySQL，全能本浏览器登录，两端看到同一份数据。不做多路实时推流，复核画面由事件截图和 10 秒片段承担，可选单帧缩略图（30 秒更新）与单路 MJPEG。</p>
+<h1>4 数据与领域模型</h1>
+<h2>4.1 领域类图</h2>
+<p>18 张数据库表按权限与组织、设备与配置、事件、处置、支撑五域映射为类（图 07-3）。类框列关键字段与外键，连线只示主干关联，完整外键以字段标注为准。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d07-class.png" alt="图 07-3 领域类图">
+<figcaption>图 07-3 领域类图</figcaption>
+</figure>
+<p>&#8203;</p>
+<p>权限与组织域五类：<code>role</code> 存权限点 JSON；<code>area</code> 责任区域对应一处值班点位，是派发路由起点；<code>staff</code> 自然人只用于标识「这件事是谁做的」，不参与登录；<code>user</code> 账号用 <code>account_type</code> 区分个人账号与岗位账号，<code>user_role</code> 是二者的多对多关联。账号与自然人拆开，是为了岗位账号共用时审计仍能追到具体的人——每次操作记账号（哪个工位）与 <code>staff_id</code>（哪个人）两个维度。</p>
+<p>设备与配置域五类：<code>camera</code> 的 <code>area_id</code> 外键决定事件派给谁，<code>source_path</code> 出证据、<code>detect_path</code> 做推理；<code>detection_region</code> 用归一化多边形顶点；<code>model_version</code> 记模型与评估指标；<code>algorithm_config</code> 管「怎么算」（模型、帧率、批大小），<code>detection_rule</code> 管「算出来怎么判」（阈值、时长、冷却），两者职责分开。</p>
+<p>事件域三类：<code>event</code> 是全库最重要的表，带唯一业务编号 <code>event_no</code> 与去重键 <code>event_key</code>；<code>event_media</code> 一事件多媒体；<code>event_review</code> 用 <code>review_type</code> 区分首次复核与复查。处置域三类：<code>disposal_task</code> 一事件可派生多任务（首版限一个未完成任务），四个阶段时间戳分列存以便算分段耗时；<code>task_progress</code> 是任务完整流水；<code>disposal_feedback</code> 是提交复查的正式材料。支撑域两类：<code>system_log</code> 只增不改，<code>daily_statistics</code> 按日按维度预聚合，均无外键约束。</p>
+<h2>4.2 数据库 ER 图</h2>
+<p>实体关系按域组织，分区内画主干外键连线，跨分区关系用文字说明，避免连线穿过实体（图 07-4）。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d07-er.png" alt="图 07-4 数据库 ER 图">
+<figcaption>图 07-4 数据库 ER 图</figcaption>
+</figure>
+<p>&#8203;</p>
+<p>分区内主干关系：权限域 <code>area</code> 1:N <code>staff</code>/<code>user</code>，<code>user</code> 与 <code>role</code> 通过 <code>user_role</code> 多对多；设备域 <code>camera</code> 1:N <code>detection_region</code>，<code>model_version</code> 1:N <code>algorithm_config</code>、<code>detection_rule</code>；事件域 <code>event</code> 1:N <code>event_media</code>/<code>event_review</code>；处置域 <code>disposal_task</code> 1:N <code>task_progress</code>/<code>disposal_feedback</code>。</p>
+<p>跨分区外键：<code>area</code> 1:N <code>camera</code>（决定派发区域），<code>camera</code> 1:N <code>detection_rule</code>/<code>detection_region</code>/<code>algorithm_config</code>；<code>event</code> 的外键指向 <code>camera</code>、<code>detection_region</code>、<code>detection_rule</code>、<code>model_version</code>（均可空，便于历史与种子事件）。审计维度上，<code>event_review</code>/<code>task_progress</code>/<code>disposal_feedback</code> 的 <code>reviewer_id</code>/<code>assignee_id</code>/<code>operator_id</code>/<code>submitter_id</code> 指向 <code>user</code>，<code>staff_id</code> 指向 <code>staff</code>。<code>system_log.user_id</code> 可空（系统动作无用户），<code>daily_statistics</code> 按 <code>stat_date + dim_type + dim_value</code> 唯一。字段与约束以 <code>schema.sql</code> 为准，本文与之一致。</p>
+<h1>5 状态与时序</h1>
+<h2>5.1 事件与任务状态机</h2>
+<p>事件有七个状态，任务有五个状态，任务状态与事件状态一一对应、不单独维护（图 07-5）。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d07-state.png" alt="图 07-5 事件与任务状态机图">
+<figcaption>图 07-5 事件与任务状态机图</figcaption>
+</figure>
+<p>&#8203;</p>
+<p>事件主路径：<code>pending</code>（待复核）经 T1 复核有效且区域有主责人，一步到 <code>pending_accept</code>（待接收），管理员不参与；经 T5 接单到 <code>processing</code>，T6 提交反馈到 <code>pending_recheck</code>，T7 复查通过到 <code>archived</code>（终态）。误报走 T3 到 <code>false_alarm</code>（终态）。<code>pending_dispatch</code>（待派发）是例外分支，只在区域未配主责人或岗位账号停用时经 T2 进入，由管理员 T4 人工指派；任务取消走 T9 退回 <code>pending_dispatch</code>。表外转移一律拒绝，返回 <code>40901</code>。</p>
+<p>任务主路径 <code>pending_accept</code> →（K1 接单）<code>processing</code> →（K4 反馈）<code>pending_recheck</code> →（K5 复查通过）<code>done</code>。K6 复查退回 <code>processing</code>，K2/K7 取消到 <code>cancelled</code>（终态，原因必填）。K3 追加进度备注是自环、不改状态。超时不改状态，只标记 <code>overdue:true</code> 并推送一次 <code>task.timeout</code>。</p>
+<p>并发控制用条件更新而非加锁：复核、派发、接单、复查都把原状态写进 <code>UPDATE … WHERE id=? AND status=原状态</code>，受影响 0 行即已被他人处理，返回 <code>40901</code>。所有转移必写 <code>system_log.detail</code> 的 <code>fromStatus</code> 与 <code>toStatus</code>；复核有效同时写 <code>event_review</code>、创建 <code>disposal_task</code> 与 <code>task_progress(create)</code>，并推送 <code>task.assigned</code> 给主责人岗位账号。</p>
+<h2>5.2 关键业务时序</h2>
+<p>三段关键时序覆盖事件从产生到闭环的主要路径（图 07-6）。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d07-sequence.png" alt="图 07-6 关键业务时序图">
+<figcaption>图 07-6 关键业务时序图</figcaption>
+</figure>
+<p>&#8203;</p>
+<p><strong>场景一：算法事件上报。</strong> 算法服务带 <code>X-Internal-Token</code> 调 <code>POST /infer/events</code>，<code>state=open</code>；业务服务校验令牌、来源与参数，生成 <code>event_no</code>，写 <code>event(status=pending)</code> 与 <code>event_media</code>，只在 <code>created=true</code> 时推 <code>event.new</code>。随后 <code>update</code>/<code>close</code> 按 <code>eventKey</code> 幂等补写 <code>end_time</code>、<code>duration_sec</code> 与片段，不改人工状态。同一 <code>eventKey</code> 在未结束期只对应一条事件，关闭后同 key 可再开新事件。</p>
+<p><strong>场景二：复核有效自动派发。</strong> 复核人提交 <code>valid</code> 与 <code>staffId</code>，业务服务用条件更新把 <code>pending</code> 推进，同时查 <code>camera.area_id</code>，按「摄像头已配区域、区域启用、区域有启用岗位账号」三条件路由到岗位账号；三条件同时成立则写 <code>event_review</code>、<code>disposal_task</code>、<code>task_progress(create)</code>，<code>status</code> 进 <code>pending_accept</code>，推 <code>task.assigned</code> 给承接账号。任一条件不成立则进 <code>pending_dispatch</code>，推 <code>task.unassigned</code> 给有 <code>task:dispatch</code> 权限的管理员。</p>
+<p><strong>场景三：接单、反馈与复查。</strong> 岗位账号接单时从在岗下拉选 staff，<code>status</code> 进 <code>processing</code>，写 <code>task_progress(accept)</code> 与 <code>accepted_at</code>；追加进度备注或提交反馈写 <code>disposal_feedback</code> 与 <code>task_progress(submit)</code>，<code>event.status</code> 进 <code>pending_recheck</code>；管理员复查通过则 <code>archived</code>/<code>done</code>，退回则回 <code>processing</code> 并再推 <code>task.assigned</code>。</p>
+<p>公共约束：所有业务动作提交后才推 WebSocket，推送异常不影响 HTTP 事务；消息信封为 <code>{type, data, ts}</code>，客户端 <code>ping</code> 回 <code>pong</code>。岗位账号只看本区域事件（区域隔离）；内部接口用令牌与私网来源限制，拒绝 JWT 与公网来源。</p>
+<h1>6 关键技术方案</h1>
+<h2>6.1 检测链路</h2>
+<p>素材双版本：原始版保留原分辨率与帧率，用于事件截图与片段；检测版用 ffmpeg 一次性转成 480p/5fps，逐帧送入推理。之所以在素材层面抽帧，是因为 H.264 帧间编码下运行时「每 5 帧取 1 帧」并不会少解码，跳读反而更慢。片段不从环形缓冲生成，直接用 <code>-ss</code> + <code>-c copy</code> 从原始素材按时间戳截取，几十毫秒完成且证据清晰。编码必须是 H.264，Chrome 不保证支持 <code>mp4v</code>。</p>
+<p>算法服务从 <code>detect</code> 文件按帧率读帧，每路一个读帧线程只入队不推理，帧队列有界（每路 8 帧，满则丢最旧）；推理线程攒批（默认 4 帧或 200 ms 触发），同帧串行过通用模型与专项模型，置信度低于 0.25 的框先丢弃，再按各规则 <code>conf_threshold</code> 过滤。首版参数：推理尺寸 480、批大小 4、5 fps、4～8 路。实测（RTX 4060 Laptop，FP16，双模型）：640 批 8 为 43.5 ms/批、等效 184 帧/秒，8 路 @5fps 占 GPU 22%；两个模型权重 FP16 合计约 43 MiB，显存不是约束。复测脚本 <code>yolov8/bench_multicam.py</code>。</p>
+<h2>6.2 规则层</h2>
+<p>规则分两类确认机制，不能混用参数。火、烟、跌倒属连续帧类（<code>confirm_frames &gt; 0</code>），以 <code>(cameraCode, ruleId)</code> 为粒度的场景级单计数器判定，每帧取 <code>conf</code> 最高的达标检测作证据，<code>targetId</code> 固定为 <code>B{regionId或0}-FULL</code>，连续命中帧数与持续时长都达标才 <code>open</code>，容忍中断 <code>max_gap_frames</code> 帧。入侵、违停、占用属跟踪区域停留类（<code>confirm_frames == 0</code>），用 IoU 跟踪（阈值 0.3）分配 <code>TRK-xxxx</code> 编号，以检测框底边中心点按归一化多边形判定进出，进用内缩、出用外扩的迟滞带消除抖动；违停与占用再加静止判定（最近 5 帧底边中心最大位移小于阈值，按 480p 像素）。</p>
+<p>去重键 <code>eventKey = cameraCode|ruleId|eventType|targetId</code>，只在事件未结束期唯一；关闭后进入 <code>cooldown_sec</code> 冷却。事件初始等级取 <code>level_rules.default</code>，持续超过 <code>2 × min_duration_sec</code> 升一级（最高 high），只影响通知与排序、不影响是否生成事件。阈值偏低是有意的：系统定位是「疑似事件 + 人工复核」，宁可多报让人拦，也不要漏报。判定口径（点在区域内、是否静止、去重、结束、分级）的完整定义见 <code>docs/05</code> 第 5 节，参数默认值见第 4 节，实现见 <code>vision/rules.py</code>。</p>
+<h2>6.3 实时推送</h2>
+<p>业务服务提供 <code>GET</code> 风格握手端点 <code>/ws?token=&lt;jwt&gt;</code>，握手时校验 token 有效、账号存在、未逻辑删除且 <code>status=1</code>，否则以关闭码 <code>4401</code> 结束。连接建立后服务端只推 <code>{type, data, ts}</code> 信封，收到文本 <code>ping</code> 回 <code>pong</code>，其他客户端文本忽略。</p>
+<p>推送分事件与任务两类：<code>event.new</code> 只在 <code>created=true</code> 时推，<code>event.updated</code> 在复核、指派、接单、反馈、复查引起状态转移时推，只给启用且具 <code>event:view</code> 的账号——个人账号收全部，岗位账号仅收本区域事件。<code>task.assigned</code> 只推给任务 <code>assignee_id</code> 对应账号；派发失败推 <code>task.unassigned</code> 给具 <code>task:dispatch</code> 的管理员。后台每 5 秒扫描超时任务推 <code>task.timeout</code>，同一任务同一 <code>deadline</code> 一次进程内最多一次，且推送不改状态、不写日志。任何发送异常不影响 HTTP 业务事务与数据库提交，失效连接从注册表移除。前端断线重连后主动调用事件列表接口补取，不依赖消息补偿。</p>
+<h2>6.4 配置同步</h2>
+<p>摄像头、检测区域、检测规则与启用模型以数据库为准。<code>GET /api/v1/infer/config</code> 用与内部接口一致的令牌与来源校验，返回 <code>server</code>、<code>models</code>、<code>cameras</code>、<code>regions</code>、<code>rules</code> 五段，字段名维持算法侧已有 camelCase，内容不含令牌或密码明文；<code>cameras</code> 的 <code>fps</code> 固定为检测版帧率 5 而非原始帧率。</p>
+<p>算法服务启动在健康探活通过后、读帧前拉取配置：先校验五段齐备，再原子写入 <code>--config</code> 指定文件，不改动 <code>server</code> 段常量。拉取失败（连接失败、非 200、<code>code≠0</code>、缺段）保留原文件、输出中文日志并按原配置继续，不阻断 <code>--once</code> 退出；<code>--no-sync-config</code> 完全跳过拉取。这样页面改规则后一次运行即可生效，消除了页面配置与检测参数之间的手工抄写。</p>
+<h1>7 开发策略与复用</h1>
+<p>分三个独立环境开发：前端 Vue、业务服务 <code>cg-api</code>（Python 3.11）、算法服务 <code>torch241_cu124</code>（Python 3.8 + PyTorch 2.4.1+cu124）。两套 Python 环境分开是因为 <code>ultralytics</code> 会钉住 torch 版本，与业务侧的 Pydantic、SQLAlchemy 易在依赖解析上冲突；两进程通过 HTTP 通信，环境独立不影响联动。<code>requirements.txt</code> 与 <code>package-lock.json</code> 随代码提交，是「在我机器上能跑」的保证。</p>
+<p>Git 流程：主干 <code>main</code>，每人建 <code>feature/&lt;姓名拼音&gt;</code> 分支，PR 合并前至少一人看过，不直接推 <code>main</code>。复用原则：能复用现图就不重画——总体用例图复用 <code>usecase.svg</code>，UC-06 活动图与时序图复用 <code>uc06-activity.svg</code>、<code>uc06-sequence.svg</code>；批 7 用 pandoc 把课程交付文档统一导出 docx，SVG 转 PNG 后嵌入。开发计划与缺口见 <code>docs/06</code>，课程交付文档的分批安排见 <code>docs/07</code>。</p>
+</body>
+</html>

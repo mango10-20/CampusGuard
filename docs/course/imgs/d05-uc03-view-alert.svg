@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 760" width="960" height="760" font-family="'SimSun','宋体',serif" role="img">
+  <title>UC-03 查看待处理告警 · 活动图</title>
+  <desc>黑白活动图：进入事件列表→分页展示待复核告警→按条件筛选→点击详情查看截图证据与时间线→提供复核入口（UC-04）；含空列表、加载失败、资源不存在分支。</desc>
+  <rect x="0" y="0" width="960" height="760" fill="#ffffff"/>
+  <text x="480" y="30" text-anchor="middle" font-size="16" fill="#000000">UC-03 查看待处理告警活动图</text>
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#000000"/>
+    </marker>
+  </defs>
+
+  <circle cx="480" cy="64" r="11" fill="#ffffff" stroke="#000000" stroke-width="1.2"/>
+  <g fill="#ffffff" stroke="#000000" stroke-width="1.2" text-anchor="middle">
+    <rect x="350" y="88" width="260" height="40"/><text x="480" y="113" font-size="11.5" fill="#000000">登录后从侧栏进入事件列表页</text>
+    <rect x="350" y="168" width="260" height="44"/><text x="480" y="185" font-size="11" fill="#000000">分页展示待复核告警（默认 pending）</text><text x="480" y="200" font-size="9.5" fill="#000000">编号/地点/类型/等级/时间/置信度/状态/缩略图</text>
+    <rect x="350" y="252" width="260" height="44"/><text x="480" y="269" font-size="11" fill="#000000">按状态/类型/等级/摄像头/时间/关键字筛选</text><text x="480" y="284" font-size="9.5" fill="#000000">默认按发生时间倒序，每页 20 条</text>
+    <rect x="350" y="336" width="260" height="40"/><text x="480" y="361" font-size="11.5" fill="#000000">点击记录进入事件详情</text>
+    <rect x="350" y="416" width="260" height="48"/><text x="480" y="435" font-size="11" fill="#000000">查看截图、媒体证据与时间线</text><text x="480" y="450" font-size="9.5" fill="#000000">告警仅为「疑似事件」，须人工复核确认</text>
+    <rect x="350" y="504" width="260" height="44"/><text x="480" y="521" font-size="11" fill="#000000">提供复核入口 → UC-04 告警人工复核</text><text x="480" y="536" font-size="9.5" fill="#000000">无 event:review 权限则不展示入口</text>
+    <rect x="60" y="178" width="210" height="44"/><text x="165" y="197" font-size="10.5" fill="#000000">空列表：提示「暂无符合条件的告警」</text><text x="165" y="212" font-size="9.5" fill="#000000">用例结束</text>
+    <rect x="690" y="178" width="220" height="44"/><text x="800" y="197" font-size="10.5" fill="#000000">列表加载失败：提示刷新重试</text><text x="800" y="212" font-size="9.5" fill="#000000">返回列表页</text>
+    <rect x="690" y="400" width="220" height="44"/><text x="800" y="419" font-size="10.5" fill="#000000">截图/媒体加载失败：占位图</text><text x="800" y="434" font-size="9.5" fill="#000000">提示「截图加载失败」，可重试</text>
+    <rect x="60" y="400" width="210" height="44"/><text x="165" y="419" font-size="10.5" fill="#000000">事件不存在：40401</text><text x="165" y="434" font-size="9.5" fill="#000000">提示「资源不存在」，用例结束</text>
+  </g>
+
+  <g stroke="#000000" stroke-width="1.2" fill="none" marker-end="url(#ar)">
+    <line x1="480" y1="75" x2="480" y2="86"/>
+    <line x1="480" y1="128" x2="480" y2="166"/>
+    <line x1="350" y1="190" x2="272" y2="198"/>
+    <line x1="610" y1="190" x2="688" y2="198"/>
+    <line x1="480" y1="212" x2="480" y2="250"/>
+    <line x1="480" y1="296" x2="480" y2="334"/>
+    <line x1="610" y1="356" x2="688" y2="410"/>
+    <line x1="350" y1="356" x2="272" y2="410"/>
+    <line x1="480" y1="376" x2="480" y2="414"/>
+    <line x1="480" y1="464" x2="480" y2="502"/>
+  </g>
+  <g font-size="10" fill="#000000">
+    <text x="300" y="181">无符合条件</text>
+    <text x="628" y="181">加载失败</text>
+    <text x="628" y="398">失败</text>
+    <text x="292" y="398">不存在</text>
+  </g>
+
+  <circle cx="480" cy="594" r="11" fill="#ffffff" stroke="#000000" stroke-width="1.2"/>
+  <line x1="480" y1="548" x2="480" y2="581" stroke="#000000" stroke-width="1.2" fill="none" marker-end="url(#ar)"/>
+  <text x="480" y="632" text-anchor="middle" font-size="11" fill="#000000">（复核完成后按 UC-04 / UC-06 推进事件状态）</text>
+  <text x="480" y="700" text-anchor="middle" font-size="10.5" fill="#000000">说明：事件状态机七态见图 07-5；告警为系统输出、仅表「疑似事件」，不替代人工判断；岗位账号仅查看本区域数据。</text>
+</svg>

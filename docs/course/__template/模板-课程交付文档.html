@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>课程交付文档模板</title>
+<style>
+  body { font-family: "SimSun", "宋体", serif; color: #000; line-height: 1.6; font-size: 12pt; }
+  h1 { font-family: "SimHei", "黑体", sans-serif; font-size: 16pt; font-weight: normal; text-align: center; color: #000; margin: 12px 0; }
+  h2 { font-family: "SimHei", "黑体", sans-serif; font-size: 14pt; font-weight: normal; color: #000; margin: 18px 0 8px; }
+  h3 { font-family: "SimHei", "黑体", sans-serif; font-size: 12pt; font-weight: normal; color: #000; margin: 12px 0 6px; }
+  p.cover { text-align: center; margin: 4px 0; font-size: 12pt; color: #000; }
+  p.rule { text-align: center; color: #000; letter-spacing: 1px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid #000; padding: 6px 10px; font-size: 12pt; color: #000; }
+  th { background: none; color: #000; font-weight: bold; }
+  td.label { width: 28%; font-weight: bold; color: #000; }
+  .ph { color: #000; }
+</style>
+</head>
+<body>
+  <!-- 封面信息块：照 6 份样例的文档头，字段按 docs/course/README.md 第 2.1 节填写 -->
+  <p class="cover">文档编号：CG_文档号</p>
+  <h1>课程交付文档模板</h1>
+  <p class="rule">——————————————————————————————————</p>
+  <p class="cover">校园安全事件检测与处置系统（CampusGuard）</p>
+  <p class="cover">课程：软件工程</p>
+  <p class="cover">班级：26软件工程1班专升本</p>
+  <p class="cover">指导教师：张晓龙</p>
+  <p class="cover">编 写 人：李星</p>
+  <p class="cover">日    期：&lt;实际完成日期&gt;</p>
+
+  <!-- 文档信息表：README 第 2.2 节 -->
+  <h2>文档信息</h2>
+  <table>
+    <tr><td class="label">作者</td><td>李星</td></tr>
+    <tr><td class="label">创建日期</td><td class="ph">&lt;实际完成日期&gt;</td></tr>
+    <tr><td class="label">审核者</td><td class="ph">【待填：审核者】</td></tr>
+    <tr><td class="label">审核日期</td><td class="ph">【待填：审核日期】</td></tr>
+    <tr><td class="label">最后修订者</td><td>李星</td></tr>
+    <tr><td class="label">最后修订日期</td><td class="ph">&lt;实际最后修订日期&gt;</td></tr>
+    <tr><td class="label">文档类型</td><td>DOC</td></tr>
+  </table>
+
+  <!-- 文档修订历史表：README 第 2.3 节，成员按分工进修订历史 -->
+  <h2>文档修订历史</h2>
+  <table>
+    <tr><th>版本号</th><th>修订日期</th><th>修订者</th><th>修订内容</th></tr>
+    <tr><td>v1.0</td><td class="ph">&lt;实际日期&gt;</td><td>李星</td><td>新建文档（框架）</td></tr>
+    <tr><td>v1.x</td><td class="ph">&lt;实际日期&gt;</td><td class="ph">&lt;成员姓名&gt;</td><td class="ph">新增 UC-xx 功能需求 / 活动图 / 流程图</td></tr>
+    <tr><td>v1.x</td><td class="ph">&lt;实际日期&gt;</td><td>李星</td><td>统稿 / 修改文档格式</td></tr>
+  </table>
+
+  <h2>正文标题层级示例</h2>
+  <h3>1 一级章节</h3>
+  <p>正文段落。事实只引用 docs/01–09、openspec/specs/、schema.sql、docs/course/ 与实测数据；不写未实现功能。</p>
+  <h3>1.1 二级小节</h3>
+  <p>图置于下方并写编号图注，格式「图 &lt;文档号&gt;-&lt;序号&gt;  &lt;中文图名&gt;」。</p>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 880" width="1160" height="880" font-family="'SimSun','宋体',serif" role="img">
+  <title>CampusGuard 领域类图</title>
+  <desc>黑白 UML 类图：18 张数据库表映射为类，按权限组织、设备配置、事件、处置、支撑五域分组，类框列关键字段与外键，主干关联标多重性。</desc>
+
+  <rect x="0" y="0" width="1160" height="880" fill="#ffffff"/>
+  <text x="580" y="34" text-anchor="middle" font-size="17" fill="#000000">校园安全事件检测与处置系统 · 领域类图（18 表 → 类）</text>
+
+  <!-- 域标题（明确坐标，避免全角空格错位） -->
+  <text x="40" y="62" font-size="12.5" fill="#000000">① 权限与组织域</text>
+  <text x="40" y="252" font-size="12.5" fill="#000000">② 设备与配置域</text>
+  <text x="40" y="442" font-size="12.5" fill="#000000">③ 事件域</text>
+  <text x="880" y="442" font-size="12.5" fill="#000000">④ 处置域</text>
+  <text x="40" y="632" font-size="12.5" fill="#000000">④ 处置域（续）</text>
+  <text x="600" y="632" font-size="12.5" fill="#000000">⑤ 支撑域</text>
+
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <rect x="40" y="72" width="200" height="100"/><rect x="260" y="72" width="200" height="100"/><rect x="480" y="72" width="200" height="100"/><rect x="700" y="72" width="200" height="100"/><rect x="920" y="72" width="200" height="100"/>
+    <rect x="40" y="262" width="200" height="100"/><rect x="260" y="262" width="200" height="100"/><rect x="480" y="262" width="200" height="100"/><rect x="700" y="262" width="200" height="100"/><rect x="920" y="262" width="200" height="100"/>
+    <rect x="40" y="452" width="200" height="100"/><rect x="320" y="452" width="200" height="100"/><rect x="600" y="452" width="200" height="100"/><rect x="880" y="452" width="200" height="100"/>
+    <rect x="40" y="642" width="200" height="100"/><rect x="320" y="642" width="200" height="100"/><rect x="600" y="642" width="200" height="100"/><rect x="880" y="642" width="200" height="100"/>
+  </g>
+  <g stroke="#000000" stroke-width="0.8" fill="none">
+    <line x1="40" y1="94" x2="240" y2="94"/><line x1="260" y1="94" x2="460" y2="94"/><line x1="480" y1="94" x2="680" y2="94"/><line x1="700" y1="94" x2="900" y2="94"/><line x1="920" y1="94" x2="1120" y2="94"/>
+    <line x1="40" y1="284" x2="240" y2="284"/><line x1="260" y1="284" x2="460" y2="284"/><line x1="480" y1="284" x2="680" y2="284"/><line x1="700" y1="284" x2="900" y2="284"/><line x1="920" y1="284" x2="1120" y2="284"/>
+    <line x1="40" y1="474" x2="240" y2="474"/><line x1="320" y1="474" x2="520" y2="474"/><line x1="600" y1="474" x2="800" y2="474"/><line x1="880" y1="474" x2="1080" y2="474"/>
+    <line x1="40" y1="664" x2="240" y2="664"/><line x1="320" y1="664" x2="520" y2="664"/><line x1="600" y1="664" x2="800" y2="664"/><line x1="880" y1="664" x2="1080" y2="664"/>
+  </g>
+
+  <g font-size="13" fill="#000000" text-anchor="middle" font-weight="bold">
+    <text x="140" y="89">role 角色</text><text x="360" y="89">area 责任区域</text><text x="580" y="89">staff 自然人</text><text x="800" y="89">user 账号</text><text x="1020" y="89">user_role</text>
+    <text x="140" y="279">camera 摄像头</text><text x="360" y="279">detection_region</text><text x="580" y="279">model_version</text><text x="800" y="279">algorithm_config</text><text x="1020" y="279">detection_rule</text>
+    <text x="140" y="469">event 事件</text><text x="420" y="469">event_media</text><text x="700" y="469">event_review</text><text x="980" y="469">disposal_task</text>
+    <text x="140" y="659">task_progress</text><text x="420" y="659">disposal_feedback</text><text x="700" y="659">system_log</text><text x="980" y="659">daily_statistics</text>
+  </g>
+
+  <g font-size="10.5" fill="#000000">
+    <text x="50" y="110">id : SMALLINT</text><text x="50" y="125">code : admin/guard/viewer</text><text x="50" y="140">permissions : JSON</text><text x="50" y="155">name : 中文名</text>
+    <text x="270" y="110">id : INT</text><text x="270" y="125">code : AREA-LAB</text><text x="270" y="140">name : 实验楼</text><text x="270" y="155">enabled : TINYINT</text>
+    <text x="490" y="110">id : BIGINT</text><text x="490" y="125">name : 姓名</text><text x="490" y="140">area_id : FK → area</text><text x="490" y="155">enabled : 离职置 0</text>
+    <text x="710" y="110">id : BIGINT</text><text x="710" y="125">username : UQ</text><text x="710" y="140">account_type : personal/post</text><text x="710" y="155">area_id/staff_id : FK</text>
+    <text x="930" y="110">user_id : FK PK</text><text x="930" y="125">role_id : FK PK</text><text x="930" y="140">多对一 双向外键</text>
+    <text x="50" y="300">id : INT</text><text x="50" y="315">code : CAM-01</text><text x="50" y="330">area_id : FK → area</text><text x="50" y="345">status : 心跳写入</text>
+    <text x="270" y="300">id : INT</text><text x="270" y="315">camera_id : FK → camera</text><text x="270" y="330">points : JSON 归一化</text><text x="270" y="345">buffer_px : 缓冲带</text>
+    <text x="490" y="300">id : INT</text><text x="490" y="315">model_type : general/special</text><text x="490" y="330">weights_path : 路径</text><text x="490" y="345">is_active : 启用版本</text>
+    <text x="710" y="300">camera_id : FK UQ</text><text x="710" y="315">general/special_model_id</text><text x="710" y="330">infer_fps : 5</text><text x="710" y="345">imgsz : 480</text>
+    <text x="930" y="300">id : INT</text><text x="930" y="315">camera_id/region_id : FK</text><text x="930" y="330">event_type / conf_threshold</text><text x="930" y="345">cooldown_sec / level_rules</text>
+    <text x="50" y="490">id : BIGINT</text><text x="50" y="505">event_no : UQ AL-yyyymmdd</text><text x="50" y="520">camera_id/rule_id : FK</text><text x="50" y="535">event_type / status / start_time</text>
+    <text x="330" y="490">id : BIGINT</text><text x="330" y="505">event_id : FK → event</text><text x="330" y="520">media_type : snapshot/clip</text><text x="330" y="535">path / offset_sec</text>
+    <text x="610" y="490">id : BIGINT</text><text x="610" y="505">event_id : FK → event</text><text x="610" y="520">reviewer_id / staff_id : FK</text><text x="610" y="535">review_type / result</text>
+    <text x="890" y="490">id : BIGINT</text><text x="890" y="505">event_id : FK → event</text><text x="890" y="520">assignee_id : FK → user</text><text x="890" y="535">status / deadline</text>
+    <text x="50" y="680">id : BIGINT</text><text x="50" y="695">task_id : FK → disposal_task</text><text x="50" y="710">operator_id / staff_id : FK</text><text x="50" y="725">action / from→to_status</text>
+    <text x="330" y="680">id : BIGINT</text><text x="330" y="695">task_id : FK → disposal_task</text><text x="330" y="710">submitter_id / staff_id : FK</text><text x="330" y="725">content / media_paths : JSON</text>
+    <text x="610" y="680">id : BIGINT</text><text x="610" y="695">user_id : FK（可空）</text><text x="610" y="710">module / action</text><text x="610" y="725">detail : JSON / success</text>
+    <text x="890" y="680">id : BIGINT</text><text x="890" y="695">stat_date / dim_type</text><text x="890" y="710">total_events / valid_events</text><text x="890" y="725">closure_rate / avg_dispose</text>
+  </g>
+
+  <!-- 主干关联线：只画框间或空隙，不穿过类框文字 -->
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <line x1="460" y1="122" x2="480" y2="122"/>
+    <line x1="680" y1="122" x2="700" y2="122"/>
+    <line x1="900" y1="122" x2="920" y2="122"/>
+    <line x1="240" y1="312" x2="260" y2="312"/>
+    <line x1="680" y1="312" x2="700" y2="312"/>
+    <line x1="900" y1="312" x2="920" y2="312"/>
+    <line x1="140" y1="362" x2="140" y2="452"/>
+    <line x1="240" y1="502" x2="320" y2="502"/>
+    <line x1="520" y1="502" x2="600" y2="502"/>
+    <line x1="800" y1="502" x2="880" y2="502"/>
+  </g>
+  <g font-size="10" fill="#000000">
+    <text x="462" y="118">1</text><text x="682" y="118">1</text><text x="902" y="118">1</text>
+    <text x="242" y="308">1:N</text><text x="682" y="308">1:N</text><text x="902" y="308">1:N</text>
+    <text x="144" y="410">1:N</text>
+    <text x="286" y="498">1:N</text><text x="566" y="498">1:N</text><text x="846" y="498">1:N</text>
+  </g>
+
+  <text x="40" y="800" font-size="11.5" fill="#000000">注：UQ 唯一键，FK 外键，PK 主键；关联以类框内的外键字段为准，连线仅示主干。权限点存 role.permissions（JSON），不单独建表。</text>
+  <text x="40" y="824" font-size="11.5" fill="#000000">账号分 personal / post 两类：岗位账号登录需选 staff；所有"某人做的"动作同时记账号与 staff 两个维度。</text>
+  <text x="40" y="848" font-size="11.5" fill="#000000">一个事件最多一个未完成任务；event_review 用 review_type 区分复核与复查；system_log / daily_statistics 为支撑表（无外键）。</text>
+</svg>

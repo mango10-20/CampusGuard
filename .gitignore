@@ -61,3 +61,6 @@ static/feedback/
 !/yolov8/datasets/README.md
 !/yolov8/datasets/data.yaml
 !/yolov8/datasets/data.yaml.example
+
+# ===== Office 临时锁文件 =====
+~$*

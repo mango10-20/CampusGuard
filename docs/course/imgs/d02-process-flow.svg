@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 620" width="1160" height="620" font-family="'SimSun','宋体',serif" role="img">
+  <title>CampusGuard 系统处理流程图</title>
+  <desc>黑白处理流程图：本地素材抽帧→帧队列→攒批→双模型推理→跟踪与规则判定→POST 事件→业务服务落库与 WebSocket 推送；算法服务与业务服务分离，单向上报。</desc>
+  <rect x="0" y="0" width="1160" height="620" fill="#ffffff"/>
+  <text x="580" y="30" text-anchor="middle" font-size="17" fill="#000000">校园安全事件检测与处置系统 · 系统处理流程图</text>
+
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#000000"/>
+    </marker>
+  </defs>
+
+  <!-- 算法服务边界 -->
+  <rect x="30" y="55" width="700" height="490" fill="#ffffff" stroke="#000000" stroke-width="1.2" stroke-dasharray="6,4"/>
+  <text x="380" y="76" text-anchor="middle" font-size="12" fill="#000000">算法服务（:8001 · 独立进程 · 不写库）</text>
+
+  <!-- 业务服务边界 -->
+  <rect x="770" y="55" width="360" height="490" fill="#ffffff" stroke="#000000" stroke-width="1.2" stroke-dasharray="6,4"/>
+  <text x="950" y="76" text-anchor="middle" font-size="12" fill="#000000">业务服务（:8000 · 独立进程）</text>
+
+  <!-- 起点/处理框 -->
+  <circle cx="95" cy="150" r="13" fill="#ffffff" stroke="#000000" stroke-width="1.2"/>
+  <g fill="#ffffff" stroke="#000000" stroke-width="1.2" text-anchor="middle">
+    <rect x="140" y="124" width="180" height="52"/>
+    <rect x="380" y="124" width="170" height="52"/>
+    <rect x="610" y="124" width="100" height="52"/>
+  </g>
+  <g font-size="11" fill="#000000" text-anchor="middle">
+    <text x="230" y="145">本地素材抽帧</text><text x="230" y="163" font-size="9.5">原版+检测版 480p/5fps</text>
+    <text x="465" y="145">帧队列（有界）</text><text x="465" y="163" font-size="9.5">满则丢最旧帧</text>
+    <text x="660" y="150">攒批 4 帧</text>
+  </g>
+
+  <!-- 第二行：推理 -->
+  <g fill="#ffffff" stroke="#000000" stroke-width="1.2" text-anchor="middle">
+    <rect x="140" y="248" width="215" height="52"/>
+    <rect x="425" y="248" width="285" height="52"/>
+  </g>
+  <g font-size="11" fill="#000000" text-anchor="middle">
+    <text x="247" y="269">通用模型 + 专项模型</text><text x="247" y="287" font-size="9.5">同帧串行过两遍 · FP16</text>
+    <text x="567" y="269">跟踪 + 规则判定</text><text x="567" y="287" font-size="9.5">区域/时序/去重/分级</text>
+  </g>
+
+  <!-- 业务服务内处理框 -->
+  <g fill="#ffffff" stroke="#000000" stroke-width="1.2" text-anchor="middle">
+    <rect x="805" y="150" width="290" height="52"/>
+    <rect x="805" y="248" width="290" height="52"/>
+    <rect x="805" y="346" width="290" height="52"/>
+  </g>
+  <g font-size="11" fill="#000000" text-anchor="middle">
+    <text x="950" y="171">POST /api/infer/events</text><text x="950" y="189" font-size="9.5">事件 JSON · 内部令牌鉴权</text>
+    <text x="950" y="269">写入 event / event_media</text><text x="950" y="287" font-size="9.5">权限/审计/去重逻辑只此一处</text>
+    <text x="950" y="367">WebSocket 推送 → 前端刷新</text><text x="950" y="385" font-size="9.5">落 MySQL(3306) · 截图/片段存 static/</text>
+  </g>
+
+  <!-- 连接线：第一行左到右 -->
+  <g stroke="#000000" stroke-width="1.2" fill="none" marker-end="url(#ar)">
+    <line x1="108" y1="150" x2="138" y2="150"/>
+    <line x1="320" y1="150" x2="378" y2="150"/>
+    <line x1="550" y1="150" x2="608" y2="150"/>
+    <path d="M660,176 L660,220 L247,220 L247,246"/>
+    <line x1="247" y1="300" x2="423" y2="300"/>
+  </g>
+  <text x="672" y="205" font-size="9.5" fill="#000000">攒批触发推理</text>
+
+  <!-- 算法 → 业务（跨进程单向） -->
+  <g stroke="#000000" stroke-width="1.4" fill="none" marker-end="url(#ar)">
+    <path d="M710,274 L790,274 L790,176 L803,176"/>
+  </g>
+  <text x="716" y="266" font-size="9.5" fill="#000000">单向输出</text>
+
+  <!-- 业务服务内向下 -->
+  <g stroke="#000000" stroke-width="1.2" fill="none" marker-end="url(#ar)">
+    <line x1="950" y1="202" x2="950" y2="246"/>
+    <line x1="950" y1="300" x2="950" y2="344"/>
+  </g>
+
+  <!-- 说明区 -->
+  <text x="380" y="404" font-size="10.5" fill="#000000" text-anchor="middle">算法侧崩溃不影响数据一致性；业务服务挂掉时算法侧本地缓存最近 50 条，恢复后补推。</text>
+  <rect x="60" y="470" width="1040" height="56" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <text x="80" y="492" font-size="10.5" fill="#000000">性能实测（RTX 4060 Laptop 8GB，480p 输入，FP16 双模型）：640 批 8 = 43.5 ms/批 ≈ 184 帧/秒，8 路 @5fps 占 GPU 22%。</text>
+  <text x="80" y="512" font-size="10.5" fill="#000000">关键约束：抽帧在素材层面完成（5 fps），按原始 25 fps 全帧率推理约 200 帧/秒会超出算力；片段用原始素材按时间戳 -c copy 截取，不做环形缓冲。</text>
+</svg>

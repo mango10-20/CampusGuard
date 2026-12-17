@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" width="1000" height="720" font-family="'SimSun','宋体',serif" role="img">
+  <title>CampusGuard 系统逻辑分层架构图</title>
+  <desc>黑白分层架构图：展示层、接口层、业务层、数据访问层、存储层自上而下，算法服务为独立进程通过内部接口单向上报事件。</desc>
+
+  <rect x="0" y="0" width="1000" height="720" fill="#ffffff"/>
+  <text x="500" y="36" text-anchor="middle" font-size="17" fill="#000000">校园安全事件检测与处置系统 · 逻辑分层架构</text>
+
+  <!-- 展示层 -->
+  <rect x="50" y="62" width="610" height="94" fill="none" stroke="#000000" stroke-width="1.3"/>
+  <text x="62" y="82" font-size="13.5" fill="#000000">展示层（Vue 3 + Vite + Element Plus）</text>
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <rect x="62" y="92" width="138" height="52"/><rect x="208" y="92" width="138" height="52"/>
+    <rect x="354" y="92" width="138" height="52"/><rect x="500" y="92" width="148" height="52"/>
+  </g>
+  <g font-size="11.5" fill="#000000" text-anchor="middle">
+    <text x="131" y="113">页面与表单</text><text x="131" y="131">views / 组件</text>
+    <text x="277" y="113">路由与权限</text><text x="277" y="131">router 守卫</text>
+    <text x="423" y="113">状态与请求</text><text x="423" y="131">Pinia / axios</text>
+    <text x="574" y="113">统计图表</text><text x="574" y="131">ECharts</text>
+  </g>
+
+  <!-- 接口层 -->
+  <rect x="50" y="166" width="610" height="94" fill="none" stroke="#000000" stroke-width="1.3"/>
+  <text x="62" y="186" font-size="13.5" fill="#000000">接口层（FastAPI Routers）</text>
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <rect x="62" y="196" width="138" height="52"/><rect x="208" y="196" width="138" height="52"/>
+    <rect x="354" y="196" width="138" height="52"/><rect x="500" y="196" width="148" height="52"/>
+  </g>
+  <g font-size="11.5" fill="#000000" text-anchor="middle">
+    <text x="131" y="217">REST API</text><text x="131" y="235">JWT 鉴权</text>
+    <text x="277" y="217">WebSocket</text><text x="277" y="235">/ws 推送</text>
+    <text x="423" y="217">内部接口</text><text x="423" y="235">/api/v1/infer/*</text>
+    <text x="574" y="217">静态文件</text><text x="574" y="235">/static</text>
+  </g>
+
+  <!-- 业务层 -->
+  <rect x="50" y="270" width="610" height="94" fill="none" stroke="#000000" stroke-width="1.3"/>
+  <text x="62" y="290" font-size="13.5" fill="#000000">业务逻辑层（Services · 规则集中于此，Routers 不写逻辑）</text>
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <rect x="62" y="300" width="138" height="52"/><rect x="208" y="300" width="138" height="52"/>
+    <rect x="354" y="300" width="138" height="52"/><rect x="500" y="300" width="148" height="52"/>
+  </g>
+  <g font-size="11" fill="#000000" text-anchor="middle">
+    <text x="131" y="321">账号与权限</text><text x="131" y="339">登录 / 岗位</text>
+    <text x="277" y="321">事件与复核</text><text x="277" y="339">状态机</text>
+    <text x="423" y="321">派发与处置</text><text x="423" y="339">按区域路由</text>
+    <text x="574" y="321">统计与日志</text><text x="574" y="339">预聚合</text>
+  </g>
+
+  <!-- 数据访问层 -->
+  <rect x="50" y="374" width="610" height="72" fill="none" stroke="#000000" stroke-width="1.3"/>
+  <text x="62" y="394" font-size="13.5" fill="#000000">数据访问层（SQLAlchemy 2.0 Models · SQL 只在 models 与 services）</text>
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <rect x="62" y="404" width="190" height="32"/><rect x="262" y="404" width="190" height="32"/><rect x="462" y="404" width="186" height="32"/>
+  </g>
+  <g font-size="11.5" fill="#000000" text-anchor="middle">
+    <text x="157" y="425">权限与组织域</text><text x="357" y="425">设备与事件域</text><text x="555" y="425">处置与支撑域</text>
+  </g>
+
+  <!-- 存储层 -->
+  <rect x="50" y="456" width="610" height="60" fill="none" stroke="#000000" stroke-width="1.3"/>
+  <text x="62" y="476" font-size="13.5" fill="#000000">存储层</text>
+  <g font-size="11.5" fill="#000000">
+    <text x="62" y="499">MySQL 8.0（18 张表 · 全部业务持久化）</text>
+    <text x="420" y="499">static/（截图 · 片段 · 缩略图）</text>
+  </g>
+
+  <!-- 层间向下箭头 -->
+  <g stroke="#000000" stroke-width="1.2" fill="none">
+    <line x1="355" y1="156" x2="355" y2="166" marker-end="url(#a)"/>
+    <line x1="355" y1="260" x2="355" y2="270" marker-end="url(#a)"/>
+    <line x1="355" y1="364" x2="355" y2="374" marker-end="url(#a)"/>
+    <line x1="355" y1="446" x2="355" y2="456" marker-end="url(#a)"/>
+  </g>
+  <defs>
+    <marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#000000"/>
+    </marker>
+  </defs>
+
+  <!-- 算法服务（独立进程） -->
+  <rect x="690" y="62" width="260" height="454" fill="none" stroke="#000000" stroke-width="1.5"/>
+  <text x="820" y="84" text-anchor="middle" font-size="13.5" fill="#000000">算法服务（独立进程 :8001）</text>
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <rect x="706" y="98" width="228" height="46"/>
+    <rect x="706" y="154" width="228" height="46"/>
+    <rect x="706" y="210" width="228" height="46"/>
+    <rect x="706" y="266" width="228" height="46"/>
+    <rect x="706" y="322" width="228" height="46"/>
+    <rect x="706" y="378" width="228" height="46"/>
+    <rect x="706" y="434" width="228" height="62"/>
+  </g>
+  <g font-size="11.5" fill="#000000" text-anchor="middle">
+    <text x="820" y="126">读帧线程（480p / 5fps）</text>
+    <text x="820" y="182">帧队列（有界 · 满丢最旧）</text>
+    <text x="820" y="238">攒批推理（通用 + 专项）</text>
+    <text x="820" y="294">跟踪与规则判定</text>
+    <text x="820" y="350">去重 · 冷却 · 分级</text>
+    <text x="820" y="406">快照 / 片段生成</text>
+    <text x="820" y="459">事件上报 · 心跳</text><text x="820" y="477">配置拉取</text>
+  </g>
+
+  <!-- 算法服务与接口层的单向连接 -->
+  <line x1="690" y1="215" x2="660" y2="215" stroke="#000000" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#a)"/>
+  <text x="700" y="208" font-size="10.5" fill="#000000">POST /infer/events</text>
+  <line x1="660" y1="410" x2="690" y2="410" stroke="#000000" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#a)"/>
+  <text x="662" y="404" font-size="10.5" fill="#000000">配置 / 探活</text>
+
+  <!-- 说明 -->
+  <text x="50" y="552" font-size="11.5" fill="#000000">约束：算法服务只向业务服务推送事件，不直接写库；业务服务不读视频、不加载模型。权限、审计、去重只有一处。</text>
+  <text x="50" y="576" font-size="11.5" fill="#000000">分层纪律：routers 只做参数校验与调用，业务规则在 services，SQL 只在 models 与 services。</text>
+  <text x="50" y="600" font-size="11.5" fill="#000000">技术基线：Vue 3 / FastAPI / SQLAlchemy 2.0 / MySQL 8.0 / Ultralytics YOLOv8 + OpenCV。</text>
+</svg>

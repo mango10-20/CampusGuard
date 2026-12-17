@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 860" width="1160" height="860" font-family="'SimSun','宋体',serif" role="img">
+  <title>CampusGuard 关键业务时序图</title>
+  <desc>黑白 UML 时序图：三段场景——算法事件上报（open/update/close 幂等落库）、复核有效自动派发、岗位接单与反馈复查，每段含参与者生命线与消息箭头。</desc>
+
+  <rect x="0" y="0" width="1160" height="860" fill="#ffffff"/>
+  <text x="580" y="32" text-anchor="middle" font-size="17" fill="#000000">校园安全事件检测与处置系统 · 关键业务时序图</text>
+
+  <defs>
+    <marker id="sq" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#000000"/>
+    </marker>
+  </defs>
+
+  <!-- ================= 场景一：算法上报 ================= -->
+  <text x="30" y="62" font-size="12.5" fill="#000000">场景一　算法事件上报（open → update → close，按 eventKey 幂等）</text>
+  <g font-size="11" fill="#000000" text-anchor="middle">
+    <text x="130" y="84">算法服务</text><text x="400" y="84">业务服务 /infer</text><text x="670" y="84">MySQL</text><text x="940" y="84">在线前端</text>
+  </g>
+  <g stroke="#000000" stroke-width="0.9" stroke-dasharray="4,3" fill="none">
+    <line x1="130" y1="92" x2="130" y2="252"/><line x1="400" y1="92" x2="400" y2="252"/>
+    <line x1="670" y1="92" x2="670" y2="252"/><line x1="940" y1="92" x2="940" y2="252"/>
+  </g>
+  <g font-size="10.5" fill="#000000">
+    <text x="140" y="112">POST /infer/events state=open + X-Internal-Token</text>
+    <text x="410" y="132">校验令牌/来源/参数 → 生成 event_no</text>
+    <text x="410" y="152">INSERT event(status=pending) + event_media</text>
+    <text x="675" y="168">写入</text>
+    <text x="410" y="190">event.new（仅 created=true 时）</text>
+    <text x="140" y="210">update / close（同一 eventKey）</text>
+    <text x="410" y="230">补写 end_time/duration/片段，不改 status</text>
+  </g>
+  <g stroke="#000000" stroke-width="1.1" fill="none" marker-end="url(#sq)">
+    <line x1="130" y1="108" x2="400" y2="108"/>
+    <line x1="400" y1="148" x2="670" y2="148"/>
+    <line x1="400" y1="186" x2="940" y2="186"/>
+    <line x1="130" y1="206" x2="400" y2="206"/>
+    <line x1="400" y1="226" x2="670" y2="226"/>
+  </g>
+  <line x1="30" y1="268" x2="1130" y2="268" stroke="#000000" stroke-width="0.6"/>
+
+  <!-- ================= 场景二：复核派发 ================= -->
+  <text x="30" y="292" font-size="12.5" fill="#000000">场景二　复核有效 → 按区域自动派发（主路径，管理员不参与）</text>
+  <g font-size="11" fill="#000000" text-anchor="middle">
+    <text x="110" y="314">复核人</text><text x="350" y="314">业务服务</text><text x="590" y="314">MySQL</text><text x="830" y="314">岗位账号</text><text x="1040" y="314">WebSocket</text>
+  </g>
+  <g stroke="#000000" stroke-width="0.9" stroke-dasharray="4,3" fill="none">
+    <line x1="110" y1="322" x2="110" y2="492"/><line x1="350" y1="322" x2="350" y2="492"/><line x1="590" y1="322" x2="590" y2="492"/>
+    <line x1="830" y1="322" x2="830" y2="492"/><line x1="1040" y1="322" x2="1040" y2="492"/>
+  </g>
+  <g font-size="10.5" fill="#000000">
+    <text x="116" y="342">POST 复核 valid + staffId</text>
+    <text x="356" y="362">条件更新 status=pending → 查 camera.area_id</text>
+    <text x="356" y="382">路由：area → 启用岗位账号（三条件同时成立）</text>
+    <text x="596" y="400">写 event_review + task + task_progress</text>
+    <text x="356" y="422">status → pending_accept</text>
+    <text x="356" y="444">推送 task.assigned（仅承接账号）</text>
+    <text x="836" y="464">弹出待接单任务</text>
+    <text x="116" y="484">例外：无区域/无岗位账号 → pending_dispatch，推 task.unassigned 给管理员</text>
+  </g>
+  <g stroke="#000000" stroke-width="1.1" fill="none" marker-end="url(#sq)">
+    <line x1="110" y1="338" x2="350" y2="338"/>
+    <line x1="350" y1="396" x2="590" y2="396"/>
+    <line x1="350" y1="440" x2="1040" y2="440"/>
+    <line x1="1040" y1="460" x2="830" y2="460"/>
+  </g>
+  <line x1="30" y1="508" x2="1130" y2="508" stroke="#000000" stroke-width="0.6"/>
+
+  <!-- ================= 场景三：接单反馈复查 ================= -->
+  <text x="30" y="532" font-size="12.5" fill="#000000">场景三　岗位接单 → 提交反馈 → 管理员复查（含退回复用）</text>
+  <g font-size="11" fill="#000000" text-anchor="middle">
+    <text x="130" y="554">岗位账号</text><text x="400" y="554">业务服务</text><text x="670" y="554">MySQL</text><text x="940" y="554">管理员</text>
+  </g>
+  <g stroke="#000000" stroke-width="0.9" stroke-dasharray="4,3" fill="none">
+    <line x1="130" y1="562" x2="130" y2="760"/><line x1="400" y1="562" x2="400" y2="760"/>
+    <line x1="670" y1="562" x2="670" y2="760"/><line x1="940" y1="562" x2="940" y2="760"/>
+  </g>
+  <g font-size="10.5" fill="#000000">
+    <text x="140" y="582">接单（选在岗 staff）→ processing</text>
+    <text x="410" y="602">写 task_progress(accept) + accepted_at</text>
+    <text x="140" y="628">追加进度备注 / 提交反馈 + 附件</text>
+    <text x="410" y="648">写 disposal_feedback + task_progress(submit)</text>
+    <text x="410" y="668">event.status → pending_recheck</text>
+    <text x="676" y="688">写入</text>
+    <text x="946" y="710">复查通过 → archived / done</text>
+    <text x="410" y="732">退回 → processing，再推 task.assigned 通知负责人</text>
+  </g>
+  <g stroke="#000000" stroke-width="1.1" fill="none" marker-end="url(#sq)">
+    <line x1="130" y1="578" x2="400" y2="578"/>
+    <line x1="400" y1="598" x2="670" y2="598"/>
+    <line x1="130" y1="624" x2="400" y2="624"/>
+    <line x1="400" y1="684" x2="670" y2="684"/>
+    <line x1="940" y1="706" x2="400" y2="706"/>
+    <line x1="400" y1="728" x2="130" y2="728"/>
+  </g>
+
+  <text x="30" y="792" font-size="10.5" fill="#000000">公共约束：所有业务动作提交后才推 WebSocket；推送异常不影响 HTTP 事务。消息信封 {type, data, ts}，客户端 ping → pong。</text>
+  <text x="30" y="814" font-size="10.5" fill="#000000">岗位账号只看本区域事件（区域隔离）；内部接口 /infer/* 用 X-Internal-Token + 私网来源，拒绝 JWT 与公网来源。</text>
+  <text x="30" y="836" font-size="10.5" fill="#000000">配置同步：算法启动探活通过后拉取 /infer/config 原子落盘；页面改规则后一次运行生效，拉取失败保留原配置。</text>
+</svg>

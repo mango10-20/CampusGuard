@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>04-业务流程分析</title>
+<style>
+  body { font-family: "SimSun", "宋体", serif; color: #000; line-height: 1.6; font-size: 12pt; }
+  h1 { font-family: "SimHei", "黑体", sans-serif; font-size: 16pt; font-weight: normal; text-align: center; color: #000; margin: 12px 0; }
+  h2 { font-family: "SimHei", "黑体", sans-serif; font-size: 14pt; font-weight: normal; color: #000; margin: 18px 0 8px; }
+  h3 { font-family: "SimHei", "黑体", sans-serif; font-size: 12pt; font-weight: normal; color: #000; margin: 14px 0 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid #000; padding: 6px 10px; font-size: 12pt; color: #000; vertical-align: top; }
+  th { background: none; color: #000; font-weight: bold; }
+  figure { text-align: center; margin: 16px 0; }
+  figure img { max-width: 100%; }
+  figcaption { font-size: 12pt; color: #000; margin-top: 6px; }
+  pre { border: 1px solid #000; background: #fff; padding: 8px 12px; font-family: "Courier New", monospace; font-size: 10.5pt; margin: 10px 0; }
+  code { font-family: "Courier New", monospace; }
+  .cover { text-align: center; margin: 40px 0 30px; }
+  .cover .docno { font-size: 12pt; margin-bottom: 18px; }
+  .cover .title { font-family: "SimHei", "黑体", sans-serif; font-size: 22pt; margin: 12px 0; }
+  .cover .rule { border-bottom: 1px solid #000; margin: 12px auto; width: 70%; }
+  .cover .meta { font-size: 12pt; line-height: 1.9; margin-top: 18px; }
+  blockquote { margin: 10px 0; padding-left: 12px; border-left: 2px solid #000; color: #000; }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="docno">文档编号：CG_04</div>
+<div class="title">业务流程分析</div>
+<div class="rule"></div>
+<div class="meta">校园安全事件检测与处置系统（CampusGuard）<br>课程：软件工程<br>班级：26软件工程1班专升本<br>指导教师：张晓龙<br>编 写 人：李星<br>日    期：2026-12-17</div>
+</div>
+<h2>文档信息</h2>
+<table>
+<tr><th>字段</th><th>值</th></tr>
+<tr><td>作者</td><td>李星</td></tr>
+<tr><td>创建日期</td><td>2026-12-17</td></tr>
+<tr><td>审核者</td><td>【待填：审核者】</td></tr>
+<tr><td>审核日期</td><td>【待填：审核日期】</td></tr>
+<tr><td>最后修订者</td><td>李星</td></tr>
+<tr><td>最后修订日期</td><td>2026-12-17</td></tr>
+<tr><td>文档类型</td><td>DOC</td></tr>
+</table>
+<h2>文档修订历史</h2>
+<table>
+<tr><th>版本号</th><th>修订日期</th><th>修订者</th><th>修订内容</th></tr>
+<tr><td>v1.0</td><td>2026-12-17</td><td>李星</td><td>新建文档（框架），编写第 1、2 章与第 6 章数据流程说明，绘制系统总体业务流程图（图 04-1）</td></tr>
+<tr><td>v1.1</td><td>2026-12-17</td><td>甘湘川</td><td>新增登录与值守人选择流程，绘制活动图（图 04-2）</td></tr>
+<tr><td>v1.2</td><td>2026-12-17</td><td>徐雪鹏</td><td>新增告警复核与自动派发、任务执行与反馈流程，绘制活动图（图 04-3、图 04-4），主笔第 3 章总体业务流程</td></tr>
+<tr><td>v1.3</td><td>2026-12-17</td><td>林炯汉</td><td>新增复查归档与退回流程，绘制活动图（图 04-5）</td></tr>
+<tr><td>v1.4</td><td>2026-12-17</td><td>李星</td><td>新增配置生效与检测入库流程，绘制活动图（图 04-6、图 04-7），编写第 5 章异常与分支流程，统稿</td></tr>
+</table>
+<h2>1 引言</h2>
+<h3>1.1 编写目的</h3>
+<p>本文档描述 CampusGuard 校园安全事件检测与处置系统的业务流程，说明各业务环节的输入、处理、输出与角色职责，作为需求规格的补充和后续设计、实现、测试的依据。文档面向系统开发者、测试人员与课程评审，回答"一件事在系统里怎么从开始走到结束"这一问题。业务流程以活动图配文字说明的方式呈现，凡涉及状态变化的地方与 <code>docs/05-状态机与业务规则.md</code> 保持一致。</p>
+<h3>1.2 参考资料</h3>
+<table>
+<tr><th>序号</th><th>资料</th><th>用途</th></tr>
+<tr><td>1</td><td><code>docs/05-状态机与业务规则.md</code></td><td>事件与任务状态定义、转移表、派发路由规则</td></tr>
+<tr><td>2</td><td><code>docs/course/用例规约表.md</code></td><td>UC-01～UC-14 的基本事件流与异常事件流</td></tr>
+<tr><td>3</td><td><code>docs/04-接口契约.md</code></td><td>端点定义与错误码表（§1.2）</td></tr>
+<tr><td>4</td><td><code>docs/02-架构与运行时.md</code></td><td>检测链路与双版本素材说明</td></tr>
+<tr><td>5</td><td><code>docs/03-数据库设计.md</code>、<code>docs/schema.sql</code></td><td>数据表与字段、表间关系</td></tr>
+<tr><td>6</td><td><code>openspec/specs/</code></td><td>各能力的可验证行为规约</td></tr>
+</table>
+<h2>2 业务背景</h2>
+<h3>2.1 系统概述</h3>
+<p>CampusGuard 面向校园安全事件的自动检测与人工处置。算法服务读取监控视频素材，识别疑似明火、烟雾、跌倒、禁区入侵、违停、通道占用等事件并推送给业务服务；业务服务将事件入库为"待复核"，由人判断真伪；判定有效的事件按摄像头所属区域自动派发处置任务，由该区域岗位账号的值守人接单、现场处置、提交反馈，管理员复查后归档闭环。系统定位是"疑似事件 + 人工复核"，算法输出不直接替代人工判断。</p>
+<p>系统由三个独立进程构成：浏览器前端、业务服务、算法服务。算法服务自己读视频源、不接收帧，判定成事件后主动上报业务服务；业务服务不读视频、不加载模型。这一边界决定了检测入库是一条独立链路，第 4.6 节单独说明。</p>
+<h3>2.2 角色与职责</h3>
+<table>
+<tr><th>角色</th><th>主要职责</th><th>相关用例</th></tr>
+<tr><td>系统管理员（admin）</td><td>复核告警、人工指派例外任务、复查处置结果、维护账号/区域/摄像头/规则、查看统计与导出</td><td>UC-04/05/07/08/09/10/12/13/14</td></tr>
+<tr><td>安保人员（guard）</td><td>复核告警、查看告警、接单并现场处置、提交反馈、查看历史与统计</td><td>UC-03/04/05/08/11</td></tr>
+<tr><td>普通查看（viewer）</td><td>查看告警、查看历史与统计，无复核与处置权限</td><td>UC-03/05/08</td></tr>
+<tr><td>岗位账号（post，按岗设号）</td><td>保安亭电脑常驻登录，值班人选本人姓名后执行复核、接单、反馈；账号绑区域、不绑自然人</td><td>UC-01/04/11</td></tr>
+<tr><td>算法服务（系统自动）</td><td>读素材、推理、规则判定、上报事件、心跳上报在线状态</td><td>UC-06 触发源、检测入库</td></tr>
+</table>
+<p>按岗设号是系统的一个基本约定：每个保安亭（区域）一个岗位账号，谁值守谁用，换班不修改配置、不重新登录，只在提交时选自己的名字。因此凡"谁做过什么"的动作都要记两个维度——工位账号（登录态自动带）与自然人（操作时从本区域在岗人员中选定），系统不验证自报姓名的真实性，而是把归因范围缩小到"某区域在岗人员之一"。</p>
+<h2>3 总体业务流程</h2>
+<h3>3.1 业务流程图</h3>
+<p>系统总体业务流程如图 04-1。主路径为：检测服务上报疑似事件 → 事件入库（pending 待复核）→ 人工复核 → 有效则按区域自动派发 → 岗位账号接单 → 现场处置与反馈 → 管理员复查 → 归档。无效事件复核后直接进入误报归档，不生成任务；派发三条件不满足时进入待派发，由管理员人工指派后汇入主路径；复查退回时事件与任务回到处理中，由负责人补充处置后再次提交。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d04-overall-flow.png" alt="图 04-1 系统总体业务流程图">
+<figcaption>图 04-1 系统总体业务流程图</figcaption>
+</figure>
+<p>&#8203;</p>
+<p>主路径中，复核有效到任务派发给岗位账号是自动完成的，管理员不参与。<code>pending_dispatch</code>（待派发）是例外分支而非必经环节，仅在摄像头未归属区域、区域已停用、区域无启用岗位账号三种情况下进入。所有状态转移都写 <code>system_log</code>，<code>detail</code> 中带 <code>fromStatus</code> 与 <code>toStatus</code>，用于事后还原流转过程。</p>
+<h2>4 核心业务流程</h2>
+<p>本章按模块分节描述六条核心流程，每条配一张活动图。各图按 <code>docs/07-进度.md</code> 的分工由对应 UC 归属人绘制。</p>
+<h3>4.1 登录与值守人选择</h3>
+<p>用户登录是进入系统的第一步，流程见图 04-2。用户在浏览器打开登录页，输入账号与密码；系统校验账号是否存在、是否停用、是否处于锁定期，并校验密码（bcrypt 哈希）。校验通过后清零失败计数、签发有效期 8 小时的 JWT，返回权限点与用户信息，前端按权限点渲染侧栏菜单。</p>
+<p>岗位账号登录后返回 <code>needSelectStaff: true</code>，前端弹出人员选择框，由值守人从本区域在岗（enabled=1）人员中选定自己，服务端在后续复核、接单、反馈、复查时强制校验该 <code>staffId</code>，缺失返回 40001。个人账号由服务端取账号绑定的 <code>staffId</code>，无需选择。校验未通过时：账号停用或已删除拒绝登录，密码错误累加失败数，连续失败 5 次锁定账号 10 分钟。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d04-login-select.png" alt="图 04-2 登录与值守人选择活动图">
+<figcaption>图 04-2 登录与值守人选择活动图</figcaption>
+</figure>
+<p>&#8203;</p>
+<h3>4.2 告警复核与自动派发</h3>
+<p>这是系统的核心链路，涉及 UC-04（告警人工复核）与 UC-06（处置任务自动派发），流程见图 04-3。复核人在告警列表或详情页查看截图、地点、时间、类型、等级与描述，岗位账号先选本区域值守人；系统用条件更新校验事件仍为 <code>pending</code>，防止并发重复复核。</p>
+<p>判定为"复核无效"时，事件变为误报归档（<code>false_alarm</code>），不生成任何任务，推送 <code>event.updated</code>。判定为"复核有效"时，系统触发按区域自动派发：读取事件的 <code>camera_id</code>，经 <code>camera.area_id</code> 找到责任区域，再查该区域启用状态（<code>status=1</code>）的岗位账号。</p>
+<p>三个路由条件必须同时成立——摄像头已配 <code>area_id</code>、区域 <code>enabled=1</code>、区域存在启用的岗位账号。全部满足时生成处置任务：承接账号 <code>assignee_id</code> 为该岗位账号，标题按"{区域名} {摄像头位置} {事件类型}核查"生成，内容按事件类型套模板，优先级跟随事件等级，截止时间按高 30 分钟、中 2 小时、低 4 小时从派发时刻计算；同时写入 <code>task_progress(create)</code>，事件变为待接收（<code>pending_accept</code>），推送 <code>task.assigned</code> 给承接账号。任一条件不满足时事件变为待派发（<code>pending_dispatch</code>），按原因记为 <code>no_area</code>、<code>area_disabled</code>、<code>no_post_account</code>，推送 <code>task.unassigned</code> 给具备 <code>task:dispatch</code> 权限的管理员，由管理员在任务中心人工指派（T4）后汇入待接收。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d04-review-dispatch.png" alt="图 04-3 告警复核与自动派发活动图">
+<figcaption>图 04-3 告警复核与自动派发活动图</figcaption>
+</figure>
+<p>&#8203;</p>
+<p>复核与派发整体响应时间不超过 2 秒，派发结果在 1 秒内推送到承接岗位账号。主路径零人工输入——任务字段全部由服务端按规则生成，前端只提交复核结论与值守人。</p>
+<h3>4.3 任务执行与反馈</h3>
+<p>承接账号在任务中心执行任务，对应 UC-11，流程见图 04-4。承接账号查看待接收任务列表（编号、标题、事件类型、等级、截止时间、是否超时），打开详情后点击接单；岗位账号先选当班值守人，系统校验当前账号是任务承接账号、任务状态为待接收、岗位账号已提交 <code>staffId</code>。校验通过后任务变为处理中（<code>processing</code>），事件状态同步，写入接单时间、处理人 <code>handler_staff_id</code> 与 <code>progress(accept)</code>。</p>
+<p>处置过程中可追加进度备注，写入 <code>note</code> 流水，沿用接单时确定的处理人，不重复选人。处置完成后填写现场情况说明、处置结果，可附现场照片，系统写入 <code>disposal_feedback</code> 与 <code>progress(submit)</code>，更新提交时间，任务与事件同步变为待复查（<code>pending_recheck</code>），推送 <code>event.updated</code> 通知管理员。</p>
+<p>超时不改变状态：当 <code>deadline &lt; now()</code> 且任务处于待接收或处理中时，列表接口返回 <code>overdue: true</code>，前端标红并推送一次 <code>task.timeout</code>，状态仍由人推进，避免系统把未做的事自动判为完成。接单后不能更换承接账号，即不做转派。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d04-task-feedback.png" alt="图 04-4 任务执行与反馈活动图">
+<figcaption>图 04-4 任务执行与反馈活动图</figcaption>
+</figure>
+<p>&#8203;</p>
+<h3>4.4 复查归档与退回</h3>
+<p>管理员对提交的处置反馈做最终复查，对应 UC-12，流程见图 04-5。管理员进入任务或事件详情，查看现场反馈、附件与进度流水，做出通过或退回的判定。</p>
+<p>复查通过时，系统校验任务仍为待复查，写入复查记录（类型复查、结果通过）与 <code>progress(complete)</code>，记录完成时间，任务变为已完成（<code>done</code>）、事件变为已归档（<code>archived</code>），流程闭环，事件可进入历史查询与统计。复查退回时，填写退回原因（如"缺少现场照片，请补充"），写入复查记录（结果退回）与 <code>progress(return)</code>，任务与事件都回到处理中（<code>processing</code>），推送通知提醒负责人继续整改；负责人补充后可再次提交待复查。</p>
+<p>归档是终态，不可再修改或重复复查。只有待复查状态可执行复查，其余状态返回 40901。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d04-recheck.png" alt="图 04-5 复查归档与退回活动图">
+<figcaption>图 04-5 复查归档与退回活动图</figcaption>
+</figure>
+<p>&#8203;</p>
+<h3>4.5 配置生效</h3>
+<p>配置类流程包括责任区域与岗位账号配置（UC-09）、摄像头档案维护（UC-13）与检测规则配置（UC-14），流程见图 04-6。管理员进入相应配置页面，维护三类数据：为每个区域配置一个启用的岗位账号、维护摄像头的所属区域与素材路径、按摄像头与事件类型配置检测规则。</p>
+<p>系统校验参数合法性——用户名与区域代码唯一性、所属区域是否存在、阈值是否在 0–1 范围、两类确认机制参数是否混用，校验通过后保存落库并记录操作日志。配置的生效时点分两类：区域与岗位账号变更即时影响后续复核的派发路由，停用账号不能承接；检测规则变更同步到算法服务，下一次判定即生效，冷却期内同类事件不重复生成。参数非法（40001）、命名重复（40902）、区域已有岗位账号（40904）、无权限（40301）时阻止保存并返回对应字段提示。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d04-config-effect.png" alt="图 04-6 配置生效活动图">
+<figcaption>图 04-6 配置生效活动图</figcaption>
+</figure>
+<p>&#8203;</p>
+<h3>4.6 检测入库</h3>
+<p>检测入库是算法服务与业务服务之间的链路，流程见图 04-7。算法服务读取检测版素材（480p/5fps），用 YOLO 模型推理并按规则判定：存在即事件类（火、烟、跌倒）靠连续命中帧数确认，状态持续即事件类（入侵、违停、通道占用）靠停留时长与是否静止确认，判定在区域内用检测框底边中心点，并带迟滞消除抖动。</p>
+<p>满足确认条件后生成事件流：事件开始推 <code>open</code>、持续推 <code>update</code>、目标离开区域或连续若干帧未再命中或算法主动结束时推 <code>close</code>。业务服务按去重键 <code>eventKey = cameraCode|ruleId|eventType|targetId</code> 对活跃事件做幂等——仅对 <code>end_time IS NULL</code> 的事件接受 <code>open</code>，火、烟、跌倒类 <code>targetId</code> 固定为场景级 <code>B{regionId或0}-FULL</code>，冷却期由算法按 <code>cooldown_sec</code> 控制。事件入库后状态为待复核（<code>pending</code>），进入人工复核（UC-04）。</p>
+<p><code>close</code> 只写 <code>end_time</code> 与 <code>duration_sec</code>，不改变人工状态——状态只能由人推进。摄像头在线状态走独立的心跳链路：算法服务每 30 秒上报一次心跳保持在线，超过 90 秒未心跳由后台扫描回落离线；事件上报携带的 <code>cameraOnline</code> 不参与在线判定，防止一个字段两种语义。</p>
+<figure>
+<img src="F:/校园巡检系统/CampusGuard/docs/course/__template/png/d04-detect-ingest.png" alt="图 04-7 检测入库活动图">
+<figcaption>图 04-7 检测入库活动图</figcaption>
+</figure>
+<p>&#8203;</p>
+<h2>5 异常与分支流程</h2>
+<h3>5.1 自动派发的三种未命中原因</h3>
+<p>复核有效后进入自动派发，三个路由条件任一不成立即落入待派发，按原因区分：</p>
+<table>
+<tr><th>原因码</th><th>含义</th><th>处理</th></tr>
+<tr><td><code>no_area</code></td><td>摄像头未归属责任区域</td><td>事件转 <code>pending_dispatch</code>，推 <code>task.unassigned</code> 给管理员</td></tr>
+<tr><td><code>area_disabled</code></td><td>摄像头所属区域已停用</td><td>同上</td></tr>
+<tr><td><code>no_post_account</code></td><td>区域无启用状态的岗位账号</td><td>同上</td></tr>
+</table>
+<p>岗位账号按 <code>status</code> 过滤，不能只看区域配置——账号停用但区域还在用时，若派给已停用账号，任务会永远卡在待接单。区域列表对不可派发的区域标红提示，便于在配置阶段发现。管理员在任务中心对 <code>pending_dispatch</code> 事件人工指派承接账号后，事件转为 <code>pending_accept</code>，任务与进度写入，推送 <code>task.assigned</code>；非待派发状态调用指派返回 40901。</p>
+<h3>5.2 并发冲突（40901）</h3>
+<p>复核、派发、接单、复查都用条件更新实现"同一条事件/任务只能被处理一次"，不加锁、不加独立状态字段。以复核为例：</p>
+<pre>UPDATE event SET status = ?, updated_at = NOW()
+WHERE id = ? AND status = &#x27;pending&#x27;;</pre>
+<p>受影响行数为 0 表示已被他人处理或状态已变化，返回 40901 并附带当前状态，前端刷新详情。派发、接单、复查同理，把原状态写进 <code>WHERE</code>。表外转移一律拒绝，例如对已归档事件再次复核、对待复核事件直接指派。</p>
+<h3>5.3 取消任务</h3>
+<p>管理员可取消待接收（<code>pending_accept</code>）或处理中（<code>processing</code>）的任务，对应 T9/K2、K7。取消原因必填（去首尾空白后 1–200 字），落在 <code>task_progress(cancel).content</code> 与 <code>system_log.detail.reason</code>。取消后任务转为 <code>cancelled</code>（终态），事件退回 <code>pending_dispatch</code>，可经 T4 重新指派，新任务与旧任务并存但只有新的处于未完成。</p>
+<p>取消不写 <code>event_review</code> 或 <code>disposal_feedback</code>，不修改包括 <code>finished_at</code> 在内的任何时间戳，不创建新任务，推送 <code>event.updated</code>。<code>pending_recheck</code>、<code>done</code>、<code>cancelled</code> 状态不可取消；<code>cancelled</code> 不参与超时扫描与 <code>task.timeout</code> 推送。权限按权限点 <code>task:dispatch</code> 认定（当前为管理员角色），不要求操作人是原指派人。</p>
+<h3>5.4 一人一号与按岗设号的边界</h3>
+<p>需要选人的动作只有四个：复核、接单、提交反馈、复查。其余动作（如追加进度备注）沿用当前任务已登记的 <code>handler_staff_id</code>，不重复询问。选人下拉的范围是岗位账号所属区域内、在岗（<code>enabled=1</code>）的 <code>staff</code>；允许跨区支援时把该人员加入目标区域，不另设机制。系统不验证自报姓名是否属实，通过"账号绑工位、人员绑区域"把归因范围缩小到某区域在岗人员之一，强身份认证不在本项目范围。</p>
+<h2>6 数据流程说明</h2>
+<p>数据在系统内按"检测数据 → 事件数据 → 处置数据 → 配置与日志数据"四类流转，分别落在对应数据表。</p>
+<p><strong>检测数据。</strong> 素材分原始版与检测版：原始版用于生成截图与证据片段，检测版（480p/5fps）用于推理。抽帧在素材层面完成，运行时不做跳帧读取。摄像头档案记录两条素材路径与原始帧率，检测规则绑定摄像头与可选检测区域（区域为空表示全画面）。</p>
+<p><strong>事件数据。</strong> 算法上报后写入 <code>event</code>，含摄像头、事件类型、等级、起止时间与置信度，截图等证据写入 <code>event_media</code>。同一 <code>eventKey</code> 在事件未结束期间只对应一条事件，后续推送按 <code>update</code> 合并，关闭后写 <code>end_time</code> 与 <code>duration_sec</code>。人工判断写入 <code>event_review</code>，与事件状态一起构成复核结果。</p>
+<p><strong>处置数据。</strong> 复核有效且路由命中时生成 <code>disposal_task</code>，承接账号指向该区域岗位账号；每次接单、进度、提交、复查、取消都写一条 <code>task_progress</code> 流水，现场反馈与附件写入 <code>disposal_feedback</code>。任务状态与事件状态同步推进，二者一致是数据完整性的基本要求。</p>
+<p><strong>配置与日志数据。</strong> 区域（<code>area</code>）、人员（<code>staff</code>）、账号（<code>user</code>）、摄像头（<code>camera</code>）、检测规则（<code>detection_rule</code>）构成配置数据，其中区域与岗位账号的关联决定派发路由。所有状态转移与配置变更写 <code>system_log</code>，带操作账号与自然人两个维度。统计页面的四个指标——事件总数、复核有效率、闭环率、平均处置时长——从上述数据按 <code>docs/05</code> §6 的固定口径计算，其中闭环率分母为"复核有效"事件而非全部事件，因为误报本就不需要处置。</p>
+</body>
+</html>
