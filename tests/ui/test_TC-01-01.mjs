@@ -287,7 +287,7 @@ async function main() {
   const state = await cdp.eval(`(() => {
     const menus = Array.from(document.querySelectorAll('.layout-menu .menu-title')).map((e) => e.textContent.trim());
     let auth = null;
-    try { auth = JSON.parse(localStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
+    try { auth = JSON.parse(sessionStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
     return {
       path: location.pathname,
       menus,
@@ -302,7 +302,7 @@ async function main() {
 
   check("登录后页面跳转到 /dashboard", state.path === "/dashboard", `path=${state.path}`);
   check(
-    "localStorage.campusguard_auth 含非空 token 与 user",
+    "sessionStorage.campusguard_auth 含非空 token 与 user",
     state.hasToken === true && state.hasUser === true && state.authUsername === "admin",
     `hasToken=${state.hasToken} hasUser=${state.hasUser} username=${state.authUsername}`,
   );

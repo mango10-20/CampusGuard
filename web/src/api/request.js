@@ -21,7 +21,7 @@ const service = axios.create({
 // 请求拦截：自动携带 Authorization: Bearer <token>（登录接口无 token 时自然不带）
 service.interceptors.request.use((config) => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = sessionStorage.getItem(STORAGE_KEY)
     const token = raw ? JSON.parse(raw).token : ''
     if (token) {
       config.headers.Authorization = `Bearer ${token}`

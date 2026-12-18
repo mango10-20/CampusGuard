@@ -428,7 +428,7 @@ async function main() {
   const afterState = await cdp.eval(`(() => ({
     path: location.pathname,
     search: location.search,
-    authRaw: localStorage.getItem('campusguard_auth'),
+    authRaw: sessionStorage.getItem('campusguard_auth'),
     message: (document.querySelector('.el-message__content')?.textContent || '').trim(),
     messageBox: (document.querySelector('.el-message')?.textContent || '').trim(),
   }))()`);
@@ -472,7 +472,7 @@ async function main() {
     `message=${afterState.message} box=${afterState.messageBox}`,
   );
   check(
-    "URL 变为 /login 且 localStorage.campusguard_auth 不存在",
+    "URL 变为 /login 且 sessionStorage.campusguard_auth 不存在",
     afterState.path === "/login" && (afterState.authRaw === null || afterState.authRaw === ""),
     `path=${afterState.path} authRaw=${afterState.authRaw}`,
   );
@@ -491,7 +491,7 @@ async function main() {
   const oldLoginState = await cdp.eval(`(() => ({
     path: location.pathname,
     alert: (document.querySelector('.login-alert .el-alert__title')?.textContent || '').trim(),
-    authRaw: localStorage.getItem('campusguard_auth'),
+    authRaw: sessionStorage.getItem('campusguard_auth'),
   }))()`);
   note("旧密码登录失败状态", "```json\n" + JSON.stringify(oldLoginState, null, 2) + "\n```");
   check(
@@ -515,7 +515,7 @@ async function main() {
   );
   const newLoginState = await cdp.eval(`(() => {
     let auth = null;
-    try { auth = JSON.parse(localStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
+    try { auth = JSON.parse(sessionStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
     return {
       path: location.pathname,
       username: auth && auth.user ? auth.user.username : null,

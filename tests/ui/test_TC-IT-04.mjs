@@ -344,7 +344,7 @@ async function main() {
     return {
       wsLog: JSON.parse(JSON.stringify(window.__cgWsLog)),
       pendingReqs: reqs.map((r) => ({ url: r.url, status: r.status, ts: r.ts, method: r.method })),
-      token: (() => { try { return JSON.parse(localStorage.getItem('campusguard_auth') || '{}').token || ''; } catch (e) { return ''; } })(),
+      token: (() => { try { return JSON.parse(sessionStorage.getItem('campusguard_auth') || '{}').token || ''; } catch (e) { return ''; } })(),
       path: location.pathname,
     };
   })()`);
@@ -425,7 +425,7 @@ async function main() {
       errors: window.__cgErrors,
       path: location.pathname,
       menuCount: document.querySelectorAll('.layout-menu .menu-title').length,
-      token: (() => { try { return JSON.parse(localStorage.getItem('campusguard_auth') || '{}').token || ''; } catch (e) { return ''; } })(),
+      token: (() => { try { return JSON.parse(sessionStorage.getItem('campusguard_auth') || '{}').token || ''; } catch (e) { return ''; } })(),
     };
   })()`);
   note("② 重连后的连接与补取记录", `\`${JSON.stringify(snapshot2)}\``);

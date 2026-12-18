@@ -337,7 +337,7 @@ async function main() {
       path: location.pathname,
       search: location.search,
       alertTitle: titleEl ? titleEl.textContent.trim() : '',
-      authRaw: localStorage.getItem('campusguard_auth'),
+      authRaw: sessionStorage.getItem('campusguard_auth'),
       hasUsernameInput: !!document.querySelector('input[placeholder="请输入用户名"]'),
     };
   })()`);
@@ -354,7 +354,7 @@ async function main() {
     `path=${state.path} search=${state.search}`,
   );
   check(
-    "localStorage.campusguard_auth 不存在（未写入登录态）",
+    "sessionStorage.campusguard_auth 不存在（未写入登录态）",
     state.authRaw === null || state.authRaw === "",
     `authRaw=${state.authRaw}`,
   );

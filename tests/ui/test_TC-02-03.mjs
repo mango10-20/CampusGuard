@@ -345,7 +345,7 @@ async function main() {
       error: (item.querySelector('.el-form-item__error')?.textContent || '').trim(),
     }));
     let auth = null;
-    try { auth = JSON.parse(localStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
+    try { auth = JSON.parse(sessionStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
     return {
       path: location.pathname,
       search: location.search,
@@ -393,7 +393,7 @@ async function main() {
       error: (item.querySelector('.el-form-item__error')?.textContent || '').trim(),
     }));
     let auth = null;
-    try { auth = JSON.parse(localStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
+    try { auth = JSON.parse(sessionStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
     return {
       path: location.pathname,
       search: location.search,

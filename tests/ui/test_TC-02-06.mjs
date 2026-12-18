@@ -355,7 +355,7 @@ async function main() {
   const forcedState = await cdp.eval(`(() => {
     const alerts = Array.from(document.querySelectorAll('.password-page .el-alert__title')).map((e) => e.textContent.trim());
     let auth = null;
-    try { auth = JSON.parse(localStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
+    try { auth = JSON.parse(sessionStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
     return {
       path: location.pathname,
       search: location.search,
@@ -447,11 +447,11 @@ async function main() {
   );
   const afterChange = await cdp.eval(`(() => ({
     path: location.pathname,
-    authRaw: localStorage.getItem('campusguard_auth'),
+    authRaw: sessionStorage.getItem('campusguard_auth'),
   }))()`);
   note("改密成功后的状态", "```json\n" + JSON.stringify(afterChange, null, 2) + "\n```");
   check(
-    "改密后 URL 变为 /login 且 localStorage.campusguard_auth 不存在",
+    "改密后 URL 变为 /login 且 sessionStorage.campusguard_auth 不存在",
     afterChange.path === "/login" && (afterChange.authRaw === null || afterChange.authRaw === ""),
     JSON.stringify(afterChange),
   );
@@ -491,7 +491,7 @@ async function main() {
   );
   const newLogin = await cdp.eval(`(() => {
     let auth = null;
-    try { auth = JSON.parse(localStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
+    try { auth = JSON.parse(sessionStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
     const alerts = Array.from(document.querySelectorAll('.el-alert__title')).map((e) => e.textContent.trim());
     return {
       path: location.pathname,

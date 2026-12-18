@@ -146,10 +146,10 @@ async function main() {
     check('POST /detection-tasks/{id}/start 已发出', calls.some((c) => c.url.includes('/start')))
   }
 
-  // 岗位账号只读：同一页面清登录态后登录 post-lab（localStorage 单登录态，串行切换）
+  // 岗位账号只读：同一标签清登录态后登录 post-lab（标签间登录态隔离，这里串行复用同一 CDP 连接）
   const guardToken = await login('post-lab', 'Post@123')
   check('岗位账号登录成功', Boolean(guardToken))
-  await cdp.eval(`localStorage.removeItem('campusguard_auth')`)
+  await cdp.eval(`sessionStorage.removeItem('campusguard_auth')`)
   await cdp.send('Page.navigate', { url: `${WEB}/login` })
   await waitFor(() => cdp.eval(`!!document.querySelector('button.login-button')`), 15000, '岗位登录页')
   await cdp.eval(`(() => { const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; const a=document.querySelector('input[placeholder="请输入用户名"]'); s.call(a,'post-lab'); a.dispatchEvent(new Event('input',{bubbles:true})); const b=document.querySelector('input[placeholder="请输入密码"]'); s.call(b,'Post@123'); b.dispatchEvent(new Event('input',{bubbles:true})); return true })()`)

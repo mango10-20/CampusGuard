@@ -3,11 +3,19 @@ import { login as loginApi, getMe as getMeApi, logout as logoutApi } from '@/api
 
 const STORAGE_KEY = 'campusguard_auth'
 
-/** 从 localStorage 恢复登录态；解析失败或格式不对按未登录处理 */
+/** 从 sessionStorage 恢复登录态；解析失败或格式不对按未登录处理 */
 function loadStoredAuth() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { token: '', user: null }
+    const raw = sessionStorage.getItem(STORAGE_KEY)
+    if (!raw) {
+      // 旧版本把登录态放在 localStorage，新版只认当前标签的会话存储，清掉残留避免误导
+      try {
+        localStorage.removeItem(STORAGE_KEY)
+      } catch (e) {
+        // 存储不可用时忽略，登录态按未登录处理
+      }
+      return { token: '', user: null }
+    }
     const parsed = JSON.parse(raw)
     return { token: parsed.token || '', user: parsed.user || null }
   } catch (e) {
@@ -31,12 +39,12 @@ export const useAuthStore = defineStore('auth', {
     }
   },
   actions: {
-    /** token 与 user 一起持久化到 localStorage（键 campusguard_auth） */
+    /** token 与 user 一起持久化到 sessionStorage（键 campusguard_auth） */
     persist() {
       if (this.token && this.user) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ token: this.token, user: this.user }))
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ token: this.token, user: this.user }))
       } else {
-        localStorage.removeItem(STORAGE_KEY)
+        sessionStorage.removeItem(STORAGE_KEY)
       }
     },
     setAuth(token, user) {
@@ -69,7 +77,7 @@ export const useAuthStore = defineStore('auth', {
     clear() {
       this.token = ''
       this.user = null
-      localStorage.removeItem(STORAGE_KEY)
+      sessionStorage.removeItem(STORAGE_KEY)
     }
   }
 })

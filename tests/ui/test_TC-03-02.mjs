@@ -561,7 +561,7 @@ async function main() {
   );
 
   // ---- ④ post-lab 访问区域 1 事件 /events/170 ----
-  await cdp.eval(`localStorage.clear(); true`);
+  await cdp.eval(`sessionStorage.clear(); true`);
   await login("post-lab", "Post@123");
   apiResponses.length = 0;
   const errCountBefore2 = pageErrors.length;

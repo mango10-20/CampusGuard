@@ -290,7 +290,7 @@ async function main() {
   const state = await cdp.eval(`(() => {
     const menus = Array.from(document.querySelectorAll('.layout-menu .menu-title')).map((e) => e.textContent.trim());
     let auth = null;
-    try { auth = JSON.parse(localStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
+    try { auth = JSON.parse(sessionStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
     const visible = (el) => {
       const r = el.getBoundingClientRect();
       const st = getComputedStyle(el);
@@ -327,7 +327,7 @@ async function main() {
 
   check("登录后页面跳转到 /dashboard", state.path === "/dashboard", `path=${state.path}`);
   check(
-    "localStorage.campusguard_auth 含非空 token 与 post-lab 用户信息（post / needSelectStaff / staffId=null / areaId=2）",
+    "sessionStorage.campusguard_auth 含非空 token 与 post-lab 用户信息（post / needSelectStaff / staffId=null / areaId=2）",
     state.hasToken === true &&
       state.hasUser === true &&
       state.authUsername === "post-lab" &&

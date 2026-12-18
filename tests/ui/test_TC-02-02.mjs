@@ -350,7 +350,7 @@ async function main() {
 
   const state = await cdp.eval(`(() => {
     let auth = null;
-    try { auth = JSON.parse(localStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
+    try { auth = JSON.parse(sessionStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
     const alerts = Array.from(document.querySelectorAll('.password-page .el-alert__title')).map((e) => e.textContent.trim());
     const inputs = Array.from(document.querySelectorAll('.password-page input[type="password"]'));
     return {
@@ -405,7 +405,7 @@ async function main() {
     `values=${JSON.stringify(state.values)}`,
   );
   check(
-    "localStorage.campusguard_auth 仍存在且 user.username == 'admin'（登录态保留）",
+    "sessionStorage.campusguard_auth 仍存在且 user.username == 'admin'（登录态保留）",
     state.hasAuth === true && state.authUsername === "admin",
     `hasAuth=${state.hasAuth} username=${state.authUsername}`,
   );

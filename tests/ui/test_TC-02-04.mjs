@@ -346,7 +346,7 @@ async function main() {
       error: (item.querySelector('.el-form-item__error')?.textContent || '').trim(),
     }));
     let auth = null;
-    try { auth = JSON.parse(localStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
+    try { auth = JSON.parse(sessionStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
     return {
       path: location.pathname,
       search: location.search,
@@ -373,7 +373,7 @@ async function main() {
     `path=${state.path} search=${state.search}`,
   );
   check(
-    "localStorage.campusguard_auth 仍存在且 user.username == 'admin'（登录态保留）",
+    "sessionStorage.campusguard_auth 仍存在且 user.username == 'admin'（登录态保留）",
     state.hasAuth === true && state.authUsername === "admin",
     `hasAuth=${state.hasAuth} username=${state.authUsername}`,
   );

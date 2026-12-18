@@ -207,7 +207,7 @@ async function submitOnce() {
       path: location.pathname,
       alertText: alertEl ? (alertEl.textContent || '').trim() : '',
       errorTitle: document.querySelector('.login-alert .el-alert__title')?.textContent?.trim() || '',
-      hasAuthKey: localStorage.getItem('campusguard_auth') !== null,
+      hasAuthKey: sessionStorage.getItem('campusguard_auth') !== null,
       loginFormPresent: !!document.querySelector('input[placeholder="请输入用户名"]') && !!document.querySelector('button.login-button')
     };
   })()`);
@@ -324,7 +324,7 @@ async function main() {
     `alertText=${st5.alertText} errorTitle=${st5.errorTitle}`,
   );
   check(
-    "localStorage.campusguard_auth 仍不存在（未写入登录态）",
+    "sessionStorage.campusguard_auth 仍不存在（未写入登录态）",
     st5.hasAuthKey === false,
     `hasAuthKey=${st5.hasAuthKey}`,
   );

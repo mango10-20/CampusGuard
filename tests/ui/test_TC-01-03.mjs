@@ -339,7 +339,7 @@ async function main() {
   const state = await cdp.eval(`(() => {
     const menus = Array.from(document.querySelectorAll('.layout-menu .menu-title')).map((e) => e.textContent.trim());
     let auth = null;
-    try { auth = JSON.parse(localStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
+    try { auth = JSON.parse(sessionStorage.getItem('campusguard_auth') || 'null'); } catch (e) { auth = null; }
     const visibleDialog = Array.from(document.querySelectorAll('.el-dialog, .el-message-box')).some((el) => {
       const style = window.getComputedStyle(el);
       return style.display !== 'none' && style.visibility !== 'hidden' && el.getBoundingClientRect().width > 0;
@@ -358,7 +358,7 @@ async function main() {
 
   check("登录后页面跳转到 /dashboard", state.path === "/dashboard", `path=${state.path}`);
   check(
-    "localStorage.campusguard_auth 含非空 token 且 user.username 为临时 viewer 账号",
+    "sessionStorage.campusguard_auth 含非空 token 且 user.username 为临时 viewer 账号",
     state.hasToken === true && state.authUsername === VIEWER_USERNAME,
     `hasToken=${state.hasToken} username=${state.authUsername}`,
   );
