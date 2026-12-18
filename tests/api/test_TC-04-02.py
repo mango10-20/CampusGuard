@@ -270,11 +270,11 @@ def test_TC_04_02_valid_no_post_account():
             rv = review_rows[0]
             rec.check("event_review.reviewer_id == admin user id (1)", rv["reviewer_id"] == 1,
                       f"reviewer_id={rv['reviewer_id']}")
-            rec.check("event_review.staff_id == admin 绑定自然人 (1)", rv["staff_id"] == 1,
+            rec.check("event_review.staff_id == null（admin 未绑定自然人）", rv["staff_id"] is None,
                       f"staff_id={rv['staff_id']}")
         else:
             rec.check("event_review.reviewer_id == admin user id (1)", False, f"review_rows={review_rows}")
-            rec.check("event_review.staff_id == admin 绑定自然人 (1)", False, f"review_rows={review_rows}")
+            rec.check("event_review.staff_id == null（admin 未绑定自然人）", False, f"review_rows={review_rows}")
 
         log_ok = False
         log_detail = ""

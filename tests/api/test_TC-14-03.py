@@ -143,13 +143,13 @@ def test_TC_14_03_class_cloud_rejected():
             f"- 响应：HTTP {resp_login.status_code} code={body_login.get('code')} user=`{json.dumps(user_info, ensure_ascii=False)}`",
         )
         if not rec.check(
-            "admin 登录 HTTP 200 / code == 0 / token 非空 / accountType=personal / staffId=1 / permissions 含 rule:manage",
+            "admin 登录 HTTP 200 / code == 0 / token 非空 / accountType=personal / staffId=null / permissions 含 rule:manage",
             resp_login.status_code == 200
             and body_login.get("code") == 0
             and isinstance(token, str)
             and bool(token)
             and user_info.get("accountType") == "personal"
-            and user_info.get("staffId") == 1
+            and user_info.get("staffId") is None
             and "rule:manage" in (user_info.get("permissions") or []),
             f"status={resp_login.status_code} body={resp_login.text[:400]}",
         ):

@@ -1,8 +1,11 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import RegionDialog from '@/components/RegionDialog.vue'
-import { createCamera, listAreas, listCameras, toggleCameraStatus, updateCamera } from '@/api/config'
+import {
+  createCamera, listAreas, listCameras, listDetectionTasks,
+  startDetectionTask, toggleCameraStatus, updateCamera, uploadCameraVideo
+} from '@/api/config'
 import { useAuthStore } from '@/store/auth'
 import { formatDateTime } from '@/utils/format'
 
@@ -49,6 +52,89 @@ const formRules = {
 
 const regionDialogVisible = ref(false)
 const regionCamera = ref(null)
+
+// 检测任务：每路最近一次状态 + 轮询
+const taskByCamera = reactive({})   // cameraId -> 最近一条任务
+const uploadingId = ref(null)       // 正在上传的摄像头 id
+const startingId = ref(null)        // 正在启动的摄像头 id
+const STATUS_LABEL = {
+  pending: '等待', queued: '排队中', running: '检测中', done: '完成', failed: '失败'
+}
+let taskPollTimer = null
+
+async function loadLatestTasks() {
+  try {
+    const tasks = (await listDetectionTasks()) || []
+    // 后端按创建时间倒序，每个摄像头第一条即最新任务
+    for (const t of tasks) {
+      if (taskByCamera[t.cameraId] === undefined || taskByCamera[t.cameraId].taskId < t.taskId) {
+        taskByCamera[t.cameraId] = t
+      }
+    }
+    // 轮询不回退：若某摄像头任务列表更新，按最新 status 覆盖显示
+    for (const t of tasks) {
+      if (taskByCamera[t.cameraId]?.taskId === t.taskId) taskByCamera[t.cameraId] = t
+    }
+  } catch (e) {
+    // 轮询失败保留上次显示值，不打断摄像头列表
+  }
+}
+
+function taskSummary(cameraId) {
+  const t = taskByCamera[cameraId]
+  if (!t) return '未检测'
+  const label = STATUS_LABEL[t.status] || t.status
+  if (t.status === 'done') return `完成 · 检出 ${t.eventCount} 条`
+  if (t.status === 'failed') return `失败${t.errorMessage ? ' · ' + t.errorMessage : ''}`
+  return label
+}
+
+async function handleUploadRequest(row, options) {
+  if (!canManage.value) return
+  uploadingId.value = row.id
+  try {
+    const data = await uploadCameraVideo(row.id, options.file)
+    taskByCamera[row.id] = {
+      cameraId: row.id, taskId: data.taskId, status: data.status || 'pending',
+      eventCount: 0, errorMessage: null
+    }
+    ElMessage.success('视频已上传，点「启动检测」开始')
+    options.onSuccess?.(data)
+  } catch (e) {
+    ElMessage.error(e?.message || '上传失败')
+    options.onError?.(e)
+  } finally {
+    uploadingId.value = null
+  }
+}
+
+async function handleStart(row) {
+  if (!canManage.value || startingId.value) return
+  const latest = taskByCamera[row.id]
+  if (!latest || latest.taskId == null) {
+    ElMessage.warning('请先给该摄像头上传视频')
+    return
+  }
+  if (latest.status === 'queued' || latest.status === 'running') {
+    ElMessage.warning('该摄像头已有任务在队列或检测中')
+    return
+  }
+  if (latest.status === 'done' || latest.status === 'failed' || latest.status !== 'pending') {
+    ElMessage.warning('当前任务不能重复启动，请先上传新视频')
+    return
+  }
+  startingId.value = row.id
+  try {
+    const data = await startDetectionTask(latest.taskId)
+    taskByCamera[row.id] = { ...taskByCamera[row.id], status: data.status || 'queued' }
+    ElMessage.success('已加入检测队列')
+  } catch (e) {
+    if (e?.code === 40901) ElMessage.warning('该任务已启动或状态不允许')
+    else ElMessage.error(e?.message || '启动失败')
+  } finally {
+    startingId.value = null
+  }
+}
 
 async function loadCameras() {
   loading.value = true
@@ -162,6 +248,12 @@ function openRegions(row) {
 onMounted(() => {
   loadCameras()
   loadAreas()
+  loadLatestTasks()
+  taskPollTimer = setInterval(loadLatestTasks, 3000)
+})
+
+onUnmounted(() => {
+  if (taskPollTimer) clearInterval(taskPollTimer)
 })
 </script>
 
@@ -225,6 +317,13 @@ onMounted(() => {
             <div class="heartbeat">{{ formatDateTime(row.lastHeartbeat) }}</div>
           </template>
         </el-table-column>
+        <el-table-column label="最近检测" width="130">
+          <template #default="{ row }">
+            <span :class="taskByCamera[row.id]?.status === 'done' ? 'task-done' : 'task-idle'">
+              {{ taskSummary(row.id) }}
+            </span>
+          </template>
+        </el-table-column>
         <el-table-column label="分析开关" width="96">
           <template #default="{ row }">
             <el-switch
@@ -235,10 +334,20 @@ onMounted(() => {
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="130" fixed="right">
+        <el-table-column label="操作" width="250" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="openRegions(row)">检测范围</el-button>
             <el-button v-if="canManage" link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
+            <template v-if="canManage">
+              <el-upload
+                :show-file-list="false"
+                :http-request="(options) => handleUploadRequest(row, options)"
+                accept=".mp4,.avi,.mov"
+              >
+                <el-button link type="primary" size="small" :loading="uploadingId === row.id">添加本地视频</el-button>
+              </el-upload>
+              <el-button link type="success" size="small" :loading="startingId === row.id" @click="handleStart(row)">启动检测</el-button>
+            </template>
           </template>
         </el-table-column>
       </el-table>
@@ -360,5 +469,14 @@ onMounted(() => {
 .danger-text {
   color: #d03050;
   font-weight: 500;
+}
+.task-done {
+  color: #17a56b;
+  font-weight: 500;
+  font-size: 12px;
+}
+.task-idle {
+  color: #7b8aa3;
+  font-size: 12px;
 }
 </style>

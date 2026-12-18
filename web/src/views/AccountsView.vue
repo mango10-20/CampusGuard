@@ -81,7 +81,6 @@ const formRules = computed(() => ({
   dept: [{ max: 64, message: '部门最长为 64 个字符', trigger: 'blur' }],
   phone: [{ max: 20, message: '联系电话最长为 20 个字符', trigger: 'blur' }],
   password: editingId.value ? [] : [{ validator: validatePassword, trigger: 'blur' }],
-  staffId: [{ required: true, message: '请选择绑定人员', trigger: 'change' }],
   areaId: [{ required: true, message: '请选择所属区域', trigger: 'change' }],
   roleIds: [{ type: 'array', required: true, min: 1, message: '请至少选择一个角色', trigger: 'change' }]
 }))
@@ -325,7 +324,7 @@ onMounted(() => {
     <div class="page-head">
       <div>
         <h2 class="page-title">账号管理</h2>
-        <p class="page-sub">个人账号一人一号绑定人员；岗位账号一个保安亭一个，电脑常驻登录。</p>
+        <p class="page-sub">个人账号一人一号，绑定人员可选；岗位账号一个保安亭一个，电脑常驻登录。</p>
       </div>
       <el-button v-if="canManage" type="primary" @click="openCreate">新增账号</el-button>
     </div>
@@ -499,8 +498,8 @@ onMounted(() => {
             placeholder="8–32 位初始密码"
           />
         </el-form-item>
-        <el-form-item v-if="form.accountType === 'personal'" label="绑定人员" prop="staffId">
-          <el-select v-model="form.staffId" placeholder="请选择绑定人员" filterable style="width: 100%">
+        <el-form-item v-if="form.accountType === 'personal'" label="绑定人员（可选）" prop="staffId">
+          <el-select v-model="form.staffId" placeholder="可不绑定，管理员等账号留空" clearable filterable style="width: 100%">
             <el-option
               v-for="s in staffOptions"
               :key="s.id"

@@ -18,7 +18,6 @@ from app.core.database import SessionLocal  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.models.area import Area  # noqa: E402
 from app.models.role import Role  # noqa: E402
-from app.models.staff import Staff  # noqa: E402
 from app.models.user import User  # noqa: E402
 from app.models.user_role import UserRole  # noqa: E402
 
@@ -49,10 +48,8 @@ def ensure_accounts(session: Session) -> tuple[list[str], list[str]]:
     }
     if not areas:
         raise SystemExit("area 表为空，请先执行 docs/schema.sql")
-    if session.get(Staff, 1) is None:
-        raise SystemExit("staff 表缺少 id=1（admin 绑定的自然人），请先执行 docs/schema.sql")
 
-    # 账号清单：admin 绑 staff_id=1（与 docs/04 §2 示例一致），岗位账号不绑人
+    # 账号清单：管理员为个人账号，不绑定自然人；岗位账号也不绑人
     definitions: list[dict] = [
         {
             "username": "admin",
@@ -60,18 +57,18 @@ def ensure_accounts(session: Session) -> tuple[list[str], list[str]]:
             "real_name": "张伟",
             "account_type": "personal",
             "area_id": None,
-            "staff_id": 1,
+            "staff_id": None,
             "dept": "保卫处 · 信息科",
             "role_code": "admin",
         },
-        # 第二个个人管理员账号（与 admin 均绑定 staff_id=1 张伟，见 docs/04 §3 示例）
+        # 第二个个人管理员账号（与 admin 一样不绑定自然人）
         {
             "username": "admin01",
             "password": ADMIN_PASSWORD,
             "real_name": "张伟",
             "account_type": "personal",
             "area_id": None,
-            "staff_id": 1,
+            "staff_id": None,
             "dept": "保卫处 · 信息科",
             "role_code": "admin",
         },

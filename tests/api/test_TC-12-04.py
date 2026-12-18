@@ -152,13 +152,13 @@ def test_TC_12_04_recheck_invalid_state():
             f"user=`{json.dumps(user_info, ensure_ascii=False)}`",
         )
         if not rec.check(
-            "admin 登录 HTTP 200 / code == 0 / token 非空 / accountType=personal / staffId=1 / permissions 含 task:recheck",
+            "admin 登录 HTTP 200 / code == 0 / token 非空 / accountType=personal / staffId=null / permissions 含 task:recheck",
             resp_login.status_code == 200
             and body_login.get("code") == 0
             and isinstance(token, str)
             and bool(token)
             and user_info.get("accountType") == "personal"
-            and user_info.get("staffId") == 1
+            and user_info.get("staffId") is None
             and "task:recheck" in permissions,
             f"status={resp_login.status_code} body={resp_login.text[:500]}",
         ):

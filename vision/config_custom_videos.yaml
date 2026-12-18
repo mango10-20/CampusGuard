@@ -1,0 +1,114 @@
+server:
+  baseUrl: http://127.0.0.1:8000
+  tokenEnv: INTERNAL_TOKEN
+  defaultToken: campusguard-internal-dev-token
+  requestTimeoutSec: 2
+  healthRetrySec: 3
+models:
+  general:
+    id: 1
+    path: yolov8/yolov8s.pt
+    imgsz: 480
+    confFloor: 0.25
+  special:
+    id: 2
+    path: yolov8/runs/campus_safety_5cls/weights/best.pt
+    imgsz: 480
+    confFloor: 0.25
+cameras:
+- code: CAM-01
+  name: 第三教学楼 3F 走廊东（火灾演示）
+  enabled: true
+  source: media/cam01.mp4
+  detect: media/cam01_detect.mp4
+  fps: 5
+- code: CAM-04
+  name: 图书馆 1F 大厅（摔倒演示）
+  enabled: true
+  source: media/cam04.mp4
+  detect: media/cam04_detect.mp4
+  fps: 5
+regions:
+- id: 1
+  cameraCode: CAM-02
+  name: 实验室核心操作区
+  regionType: forbidden
+  points:
+  - - 0.38
+    - 0.3
+  - - 0.72
+    - 0.28
+  - - 0.78
+    - 0.76
+  - - 0.34
+    - 0.78
+  bufferPx: 8
+  enabled: true
+- id: 2
+  cameraCode: CAM-05
+  name: 消防通道 A 段禁停区
+  regionType: fire_lane
+  points:
+  - - 0.1
+    - 0.55
+  - - 0.92
+    - 0.52
+  - - 0.94
+    - 0.88
+  - - 0.08
+    - 0.9
+  bufferPx: 10
+  enabled: true
+- id: 3
+  cameraCode: CAM-06
+  name: 校门东侧禁停区
+  regionType: parking
+  points:
+  - - 0.18
+    - 0.48
+  - - 0.86
+    - 0.46
+  - - 0.9
+    - 0.82
+  - - 0.14
+    - 0.84
+  bufferPx: 10
+  enabled: true
+rules:
+- id: 1
+  cameraCode: CAM-01
+  regionId: null
+  eventType: fire
+  modelType: special
+  classNames:
+  - fire
+  - flame
+  confThreshold: 0.35
+  confirmFrames: 3
+  minDurationSec: 2
+  maxGapFrames: 3
+  stationaryThresholdPx: 0
+  cooldownSec: 60
+  activeStart: null
+  activeEnd: null
+  levelRules:
+    default: high
+  enabled: true
+- id: 13
+  cameraCode: CAM-04
+  regionId: null
+  eventType: fall
+  modelType: special
+  classNames:
+  - fall
+  confThreshold: 0.45
+  confirmFrames: 4
+  minDurationSec: 2
+  maxGapFrames: 3
+  stationaryThresholdPx: 0
+  cooldownSec: 60
+  activeStart: null
+  activeEnd: null
+  levelRules:
+    default: mid
+  enabled: true

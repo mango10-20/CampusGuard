@@ -77,3 +77,21 @@ export function listModels() {
 export function getActiveModels() {
   return request({ url: '/models/active', method: 'get' })
 }
+
+// 检测任务（2026-12-18 新增）：上传视频、启动、查询
+/** 给摄像头上传本地视频，新建 pending 任务；单文件 multipart，字段 file */
+export function uploadCameraVideo(cameraId, file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request({ url: `/cameras/${cameraId}/video`, method: 'post', data: formData, timeout: 60000 })
+}
+
+/** 启动 pending 任务，置 queued */
+export function startDetectionTask(taskId) {
+  return request({ url: `/detection-tasks/${taskId}/start`, method: 'post' })
+}
+
+/** 任务列表，可按 cameraId 过滤，创建时间倒序 */
+export function listDetectionTasks(params) {
+  return request({ url: '/detection-tasks', method: 'get', params })
+}

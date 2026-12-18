@@ -214,6 +214,22 @@ CREATE TABLE `detection_rule` (
   CONSTRAINT `fk_rule_region` FOREIGN KEY (`region_id`) REFERENCES `detection_region` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='检测规则（算出来怎么判）';
 
+CREATE TABLE `detection_task` (
+  `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `camera_id`     INT UNSIGNED NOT NULL COMMENT '绑定的摄像头，按该路规则推理',
+  `source_path`   VARCHAR(255) NOT NULL COMMENT '上传原片相对 static/ 路径，出证据与转码用',
+  `status`        VARCHAR(16)  NOT NULL DEFAULT 'pending' COMMENT 'pending/queued/running/done/failed',
+  `event_count`   INT          NOT NULL DEFAULT 0 COMMENT '本任务检出的事件数，含 0',
+  `error_message` VARCHAR(500) DEFAULT NULL COMMENT '失败原因，成功为 NULL',
+  `created_at`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `started_at`    DATETIME     DEFAULT NULL COMMENT '算法领取时间',
+  `finished_at`   DATETIME     DEFAULT NULL COMMENT '算法完成回执时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_task_camera_status` (`camera_id`, `status`),
+  KEY `idx_task_status` (`status`, `id`),
+  CONSTRAINT `fk_task_camera` FOREIGN KEY (`camera_id`) REFERENCES `camera` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='检测任务（前端上传视频、算法领取执行）';
+
 -- -------------------------------------------------------------
 -- 3. 事件域
 -- -------------------------------------------------------------

@@ -34,7 +34,7 @@ REPORT_PATH = REPORT_DIR / f"run_TC-04-08_{RUN_TS}.md"
 
 ADMIN_ID = 1
 ADMIN01_ID = 16
-STAFF_ID = 1
+STAFF_ID = None  # admin/admin01 不绑定自然人（allow-personal-account-without-staff）
 EXPECTED_ASSIGNEE_ID = 2
 EXPECTED_ASSIGNEE_NAME = "教学楼保安亭"
 EXPECTED_AREA_NAME = "教学楼"
@@ -152,7 +152,7 @@ def _login(rec, label, username, password="Admin@123"):
         and "event:review" in (user.get("permissions") or [])
     )
     rec.check(
-        f"{label} 登录 HTTP 200 / code == 0 / token 非空 / personal / staffId == 1 / 具备 event:review",
+        f"{label} 登录 HTTP 200 / code == 0 / token 非空 / personal / staffId == null / 具备 event:review",
         ok,
         f"status={resp.status_code} body={resp.text[:500]}",
     )
@@ -394,7 +394,7 @@ def test_TC_04_08_concurrent_review():
         )
         new_review = new_reviews[0] if len(new_reviews) == 1 else None
         rec.check(
-            "该事件 event_review 仅新增 1 行（review_type=initial、result=获胜请求值、reviewer_id=获胜方、staff_id=1）",
+            "该事件 event_review 仅新增 1 行（review_type=initial、result=获胜请求值、reviewer_id=获胜方、staff_id=null）",
             review_event_after == review_event_before + 1
             and review_count_after == review_count_before + 1
             and review_max_after > review_max_before
@@ -438,7 +438,7 @@ def test_TC_04_08_concurrent_review():
                 f"new_tasks={new_tasks}",
             )
             rec.check(
-                "valid 获胜：新增 1 行 task_progress（action=create、staff_id=1）且对应新任务",
+                "valid 获胜：新增 1 行 task_progress（action=create、staff_id=null）且对应新任务",
                 progress_count_after == progress_count_before + 1
                 and len(new_progress) == 1
                 and new_task is not None

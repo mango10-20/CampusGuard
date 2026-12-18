@@ -35,8 +35,8 @@ RUN_TS = datetime.now().strftime("%Y%m%d_%H%M%S")
 REPORT_PATH = REPORT_DIR / f"run_TC-12-02_{RUN_TS}.md"
 
 REVIEWER_ID = 1
-STAFF_ID = 1
-STAFF_NAME = "王强"
+STAFF_ID = None  # admin 不绑定自然人，新发生复查的 staff_id 为 NULL
+STAFF_NAME = None
 NOTE = "缺少现场照片，请补充"
 EVENT_LABELS = {
     "fire": "明火",
@@ -233,7 +233,7 @@ def test_TC_12_02_recheck_return():
             f"- 响应：HTTP {resp_ad.status_code} code={body_ad.get('code')}",
         )
         if not rec.check(
-            "admin 登录 HTTP 200 / code == 0 / token 非空（personal，staff_id=1，权限含 task:recheck）",
+            "admin 登录 HTTP 200 / code == 0 / token 非空（personal，staff_id=NULL，权限含 task:recheck）",
             resp_ad.status_code == 200
             and body_ad.get("code") == 0
             and isinstance(token_ad, str)
@@ -482,7 +482,7 @@ def test_TC_12_02_recheck_return():
         )
         last_progress = progress[-1] if progress else {}
         rec.check(
-            "详情 progress 长度较执行前 +1，末条 return/复查退回/pending_recheck→processing/operatorId=1/operatorName=张伟/staffId=1/staffName=王强/content 为复查意见",
+            "详情 progress 长度较执行前 +1，末条 return/复查退回/pending_recheck→processing/operatorId=1/operatorName=张伟/staffId=null/staffName=null/content 为复查意见",
             len(progress) == task_progress_before + 1
             and last_progress.get("action") == "return"
             and last_progress.get("actionLabel") == "复查退回"
@@ -566,7 +566,7 @@ def test_TC_12_02_recheck_return():
             f"before={task_count_before} after={task_count_after}",
         )
         rec.check(
-            "event_review 总数 +1，新增行 id=reviewId 且 event_id=E/review_type=recheck/result=return/reviewer_id=1/staff_id=1/note 同请求/reviewed_at 非空",
+            "event_review 总数 +1，新增行 id=reviewId 且 event_id=E/review_type=recheck/result=return/reviewer_id=1/staff_id=NULL/note 同请求/reviewed_at 非空",
             review_row is not None
             and int(review_row["id"]) == review_id
             and review_row["event_id"] == event_id
@@ -582,7 +582,7 @@ def test_TC_12_02_recheck_return():
         )
         new_progress = progress_new[-1] if progress_new else {}
         rec.check(
-            "task_progress 总数 +1，新增行 task_id=T/action=return/operator_id=1/staff_id=1/pending_recheck→processing/content 同请求",
+            "task_progress 总数 +1，新增行 task_id=T/action=return/operator_id=1/staff_id=NULL/pending_recheck→processing/content 同请求",
             len(progress_new) == 1
             and int(tp_after["c"]) == progress_count_before + 1
             and int(tp_after["m"]) == int(new_progress.get("id"))

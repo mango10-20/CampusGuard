@@ -27,6 +27,10 @@ const errorText = ref('')
 const notFound = ref(false)
 const event = ref(null)
 const media = ref([])
+const clipMedia = computed(() =>
+  media.value.filter((m) => m.mediaType === 'clip' || /\.mp4($|\?)/i.test(m.url || ''))
+)
+const otherMedia = computed(() => media.value.filter((m) => !clipMedia.value.includes(m)))
 const reviews = ref([])
 const timeline = ref([])
 
@@ -329,8 +333,18 @@ onMounted(loadDetail)
 
       <section v-if="media.length" class="panel">
         <div class="panel-title">媒体证据</div>
-        <ul class="media-list">
-          <li v-for="item in media" :key="item.id" class="media-item">
+        <div v-if="clipMedia.length" class="clip-list">
+          <div v-for="item in clipMedia" :key="`video-${item.id}`" class="clip-item">
+            <video :src="item.url" controls preload="metadata" class="clip-player"></video>
+            <div class="clip-caption">
+              <span class="media-type">{{ item.mediaType }}</span>
+              <span>+{{ item.offsetSec }}s</span>
+              <a :href="item.url" target="_blank" rel="noopener" class="media-link">新窗口打开</a>
+            </div>
+          </div>
+        </div>
+        <ul v-if="otherMedia.length" class="media-list">
+          <li v-for="item in otherMedia" :key="item.id" class="media-item">
             <span class="media-type">{{ item.mediaType }}</span>
             <a :href="item.url" target="_blank" rel="noopener" class="media-link">{{ item.path }}</a>
             <span class="media-offset">+{{ item.offsetSec }}s</span>
@@ -522,6 +536,34 @@ onMounted(loadDetail)
 }
 
 .media-offset {
+  color: #7b8aa3;
+}
+
+.clip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.clip-item {
+  padding-bottom: 8px;
+  border-bottom: 1px solid #edf1f7;
+}
+
+.clip-player {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  background: #000;
+  border-radius: 6px;
+}
+
+.clip-caption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 12px;
   color: #7b8aa3;
 }
 

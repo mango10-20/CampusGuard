@@ -17,6 +17,7 @@ static/snapshots/
 static/clips/
 static/thumbs/
 static/feedback/
+static/uploads/
 
 # ===== 模型权重与训练产物 =====
 *.pt

@@ -14,6 +14,7 @@ from app.core.exceptions import register_exception_handlers
 from app.routers import areas as areas_router
 from app.routers import auth as auth_router
 from app.routers import cameras as cameras_router
+from app.routers import detection_tasks as detection_tasks_router
 from app.routers import events as events_router
 from app.routers import infer as infer_router
 from app.routers import logs as logs_router
@@ -74,6 +75,7 @@ def create_app() -> FastAPI:
     app.include_router(logs_router.router, prefix="/api/v1")
     app.include_router(areas_router.router, prefix="/api/v1")
     app.include_router(cameras_router.router, prefix="/api/v1")
+    app.include_router(detection_tasks_router.router, prefix="/api/v1")
     app.include_router(rules_router.router, prefix="/api/v1")
     app.include_router(infer_router.router, prefix="/api/v1")
     app.include_router(ws_router.router)

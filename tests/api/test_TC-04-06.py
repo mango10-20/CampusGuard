@@ -273,8 +273,8 @@ def test_TC_04_06_review_invalid_to_false_alarm():
                   rv.get("note") == NOTE, f"note={rv.get('note')!r}")
         rec.check("event_review.reviewer_id == 1",
                   rv.get("reviewer_id") == 1, f"reviewer_id={rv.get('reviewer_id')}")
-        rec.check("event_review.staff_id == 1",
-                  rv.get("staff_id") == 1, f"staff_id={rv.get('staff_id')}")
+        rec.check("event_review.staff_id == null（admin 未绑定自然人）",
+                  rv.get("staff_id") is None, f"staff_id={rv.get('staff_id')}")
         rec.check("该事件未新增 disposal_task 且全局最大 task id 不变",
                   task_after == task_before and new_max_task_id == max_task_id,
                   f"event_tasks={task_before}->{task_after} max_task={max_task_id}->{new_max_task_id}")

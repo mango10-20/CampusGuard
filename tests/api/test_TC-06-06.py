@@ -243,13 +243,13 @@ def test_TC_06_06_cancel_and_reassign():
             f"- post-gate：HTTP {resp_pg.status_code} code={body_pg.get('code')} user=`{json.dumps(user_pg, ensure_ascii=False)}`",
         )
         if not rec.check(
-            "admin 登录 HTTP 200 / code == 0 / token 非空 / accountType=personal / staffId=1 / permissions 含 task:dispatch",
+            "admin 登录 HTTP 200 / code == 0 / token 非空 / accountType=personal / staffId=null / permissions 含 task:dispatch",
             resp_ad.status_code == 200
             and body_ad.get("code") == 0
             and isinstance(token_ad, str)
             and bool(token_ad)
             and user_ad.get("accountType") == "personal"
-            and user_ad.get("staffId") == 1
+            and user_ad.get("staffId") is None
             and "task:dispatch" in (user_ad.get("permissions") or []),
             f"status={resp_ad.status_code} user={user_ad}",
         ):
@@ -459,14 +459,14 @@ def test_TC_06_06_cancel_and_reassign():
             f"status={d0_resp.status_code} d0={ {k: d0.get(k) for k in ('status', 'statusLabel', 'overdue')} }",
         )
         rec.check(
-            "详情 T0：progress 末条 action=cancel / actionLabel=取消任务 / fromStatus=pending_accept / toStatus=cancelled / content=REASON / operatorId=1 / staffId=1",
+            "详情 T0：progress 末条 action=cancel / actionLabel=取消任务 / fromStatus=pending_accept / toStatus=cancelled / content=REASON / operatorId=1 / staffId=null",
             last_p0.get("action") == "cancel"
             and last_p0.get("actionLabel") == "取消任务"
             and last_p0.get("fromStatus") == "pending_accept"
             and last_p0.get("toStatus") == "cancelled"
             and last_p0.get("content") == REASON
             and last_p0.get("operatorId") == 1
-            and last_p0.get("staffId") == 1,
+            and last_p0.get("staffId") is None,
             f"last_progress={last_p0}",
         )
 
@@ -575,13 +575,13 @@ def test_TC_06_06_cancel_and_reassign():
             f"before={t0_before} after={t0_after}",
         )
         rec.check(
-            "库：取消新增 1 条 task_progress（task_id=T0 / action=cancel / from_status=pending_accept / to_status=cancelled / content=REASON / operator_id=1 / staff_id=1）",
+            "库：取消新增 1 条 task_progress（task_id=T0 / action=cancel / from_status=pending_accept / to_status=cancelled / content=REASON / operator_id=1 / staff_id=NULL）",
             len(cancel_progress) == 1
             and cancel_progress[0]["from_status"] == "pending_accept"
             and cancel_progress[0]["to_status"] == "cancelled"
             and cancel_progress[0]["content"] == REASON
             and int(cancel_progress[0]["operator_id"]) == 1
-            and int(cancel_progress[0]["staff_id"]) == 1,
+            and cancel_progress[0]["staff_id"] is None,
             f"cancel_progress={cancel_progress}",
         )
         rec.check(
@@ -617,13 +617,13 @@ def test_TC_06_06_cancel_and_reassign():
             f"before={task_count_before}/{task_max_before} after={task_after} t1={t1_id}",
         )
         rec.check(
-            "库：新增 task_progress 恰 2 条（cancel + create），create 行 task_id=T1 / from_status NULL / to_status=pending_accept / operator_id=1 / staff_id=1",
+            "库：新增 task_progress 恰 2 条（cancel + create），create 行 task_id=T1 / from_status NULL / to_status=pending_accept / operator_id=1 / staff_id=NULL",
             len(new_progress) == 2
             and len(create_progress) == 1
             and create_progress[0]["from_status"] is None
             and create_progress[0]["to_status"] == "pending_accept"
             and int(create_progress[0]["operator_id"]) == 1
-            and int(create_progress[0]["staff_id"]) == 1
+            and create_progress[0]["staff_id"] is None
             and int(progress_after["c"]) == progress_count_before + 2
             and int(progress_after["m"]) > progress_max_before,
             f"new_progress={new_progress} after={progress_after}",

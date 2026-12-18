@@ -270,13 +270,11 @@ def _validate_account_binding(
     staff_id: int | None,
     area_id: int | None,
 ) -> None:
-    """按账号类型校验绑定互斥：个人账号必须且只能绑人员，岗位账号必须且只能指定区域。"""
+    """按账号类型校验绑定互斥：个人账号可绑可不绑人员，岗位账号必须且只能指定区域。"""
     if account_type == "personal":
-        if staff_id is None:
-            raise _bad("个人账号必须且只能绑定人员")
         if area_id is not None:
             raise _bad("个人账号不能指定区域")
-        if db.get(Staff, staff_id) is None:
+        if staff_id is not None and db.get(Staff, staff_id) is None:
             raise _bad("绑定人员不存在")
         return
     if account_type == "post":

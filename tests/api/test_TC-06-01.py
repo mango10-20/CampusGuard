@@ -296,9 +296,9 @@ def test_TC_06_01_manual_assign():
             f"event={event_row} tasks_before={event_tasks_before}",
         )
         rec.check(
-            "前置：admin(id=1, personal, staff_id=1, status=1)；post-gate(id=7, post, area 6, real_name 校门保安亭, status=1) 具备 task:handle",
+            "前置：admin(id=1, personal, staff_id=null, status=1)；post-gate(id=7, post, area 6, real_name 校门保安亭, status=1) 具备 task:handle",
             users.get(1, {}).get("account_type") == "personal"
-            and users.get(1, {}).get("staff_id") == 1
+            and users.get(1, {}).get("staff_id") is None
             and users.get(1, {}).get("status") == 1
             and users.get(7, {}).get("account_type") == "post"
             and users.get(7, {}).get("area_id") == 6
@@ -525,7 +525,7 @@ def test_TC_06_01_manual_assign():
             f"event_summary={event_summary}",
         )
         rec.check(
-            "③ 任务详情 progress 长度 1：action=create / actionLabel=生成任务 / fromStatus=null / toStatus=pending_accept / operatorId=1 / operatorName=张伟 / staffId=1 / staffName=王强",
+            "③ 任务详情 progress 长度 1：action=create / actionLabel=生成任务 / fromStatus=null / toStatus=pending_accept / operatorId=1 / operatorName=张伟 / staffId=null / staffName=null",
             len(progress) == 1
             and first_prog.get("action") == "create"
             and first_prog.get("actionLabel") == "生成任务"
@@ -534,8 +534,8 @@ def test_TC_06_01_manual_assign():
             and first_prog.get("toStatusLabel") == "待接收"
             and first_prog.get("operatorId") == 1
             and first_prog.get("operatorName") == "张伟"
-            and first_prog.get("staffId") == 1
-            and first_prog.get("staffName") == "王强",
+            and first_prog.get("staffId") is None
+            and first_prog.get("staffName") is None,
             f"progress={progress}",
         )
         rec.check(
@@ -616,13 +616,13 @@ def test_TC_06_01_manual_assign():
         )
         first_row = progress_rows[0] if progress_rows else {}
         rec.check(
-            "DB：task_progress 总数较执行前 +1，新增 1 行 action=create / task_id=taskId / operator_id=1 / staff_id=1 / from_status=NULL / to_status=pending_accept / content 非空",
+            "DB：task_progress 总数较执行前 +1，新增 1 行 action=create / task_id=taskId / operator_id=1 / staff_id=NULL / from_status=NULL / to_status=pending_accept / content 非空",
             progress_total_after == progress_total_before + 1
             and len(progress_rows) == 1
             and first_row.get("task_id") == task_id
             and first_row.get("action") == "create"
             and first_row.get("operator_id") == 1
-            and first_row.get("staff_id") == 1
+            and first_row.get("staff_id") is None
             and first_row.get("from_status") is None
             and first_row.get("to_status") == "pending_accept"
             and isinstance(first_row.get("content"), str)

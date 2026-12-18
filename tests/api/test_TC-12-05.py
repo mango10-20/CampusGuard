@@ -150,7 +150,7 @@ def test_TC_12_05_unauthorized_recheck():
                     and bool(token)
                     and user_info.get("id") == 1
                     and user_info.get("accountType") == "personal"
-                    and user_info.get("staffId") == 1
+                    and user_info.get("staffId") is None
                     and "task:recheck" in (user_info.get("permissions") or [])
                 )
             else:
@@ -166,7 +166,7 @@ def test_TC_12_05_unauthorized_recheck():
                 )
         rec.note("登录结果", "\n".join(login_logs))
         if not rec.check(
-            "admin 登录 HTTP 200 / code == 0 / id=1 / accountType=personal / staffId=1 / permissions 含 task:recheck",
+            "admin 登录 HTTP 200 / code == 0 / id=1 / accountType=personal / staffId=null / permissions 含 task:recheck",
             admin_ok,
             f"admin={tokens.get('admin', '')[:20]}",
         ):

@@ -305,7 +305,7 @@ def test_TC_11_11_cancel_processing_task():
             f"task={task_after} event={event_after}",
         )
         rec.check(
-            "DB：task_progress 新增 1 行 cancel（from_status=processing / to_status=cancelled / content=原因 / operator_id=1 / staff_id=1）",
+            "DB：task_progress 新增 1 行 cancel（from_status=processing / to_status=cancelled / content=原因 / operator_id=1 / staff_id=NULL）",
             len(new_progress) == 1
             and new_progress[0]["task_id"] == task_id
             and new_progress[0]["action"] == "cancel"
@@ -313,7 +313,7 @@ def test_TC_11_11_cancel_processing_task():
             and new_progress[0]["to_status"] == "cancelled"
             and new_progress[0]["content"] == REASON
             and new_progress[0]["operator_id"] == 1
-            and new_progress[0]["staff_id"] == 1,
+            and new_progress[0]["staff_id"] is None,
             f"new_progress={new_progress}",
         )
         log_rows = [r for r in new_logs if r["action"] == "task.cancel"]

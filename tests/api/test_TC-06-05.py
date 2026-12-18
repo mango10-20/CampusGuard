@@ -135,13 +135,13 @@ def test_TC_06_05_duplicate_unfinished_task():
             f"- post-gate：HTTP {resp_pg.status_code} code={body_pg.get('code')} user=`{json.dumps(user_pg, ensure_ascii=False)}`",
         )
         if not rec.check(
-            "admin 登录 HTTP 200 / code == 0 / token 非空 / accountType=personal / staffId=1 / permissions 含 task:dispatch",
+            "admin 登录 HTTP 200 / code == 0 / token 非空 / accountType=personal / staffId=null / permissions 含 task:dispatch",
             resp_ad.status_code == 200
             and body_ad.get("code") == 0
             and isinstance(token_ad, str)
             and bool(token_ad)
             and user_ad.get("accountType") == "personal"
-            and user_ad.get("staffId") == 1
+            and user_ad.get("staffId") is None
             and "task:dispatch" in (user_ad.get("permissions") or []),
             f"status={resp_ad.status_code} user={user_ad}",
         ):

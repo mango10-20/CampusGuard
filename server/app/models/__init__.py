@@ -1,8 +1,9 @@
-"""ORM 模型导出：auth 6 表 + 事件域与派发所需 10 表。"""
+"""ORM 模型导出：auth 6 表 + 事件域与派发所需 10 表 + 检测任务 1 表。"""
 
 from app.models.area import Area
 from app.models.base import Base
 from app.models.camera import Camera
+from app.models.detection_task import DetectionTask
 from app.models.detection_region import DetectionRegion
 from app.models.detection_rule import DetectionRule
 from app.models.disposal_feedback import DisposalFeedback
@@ -27,6 +28,7 @@ __all__ = [
     "Area",
     "SystemLog",
     "Camera",
+    "DetectionTask",
     "DetectionRegion",
     "ModelVersion",
     "DetectionRule",

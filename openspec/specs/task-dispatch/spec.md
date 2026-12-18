@@ -61,12 +61,12 @@
 
 ### Requirement: 人工指派任务
 
-系统 MUST 提供 `POST /api/v1/tasks`（`task:dispatch`），请求体 `{eventId, assigneeId, staffId?}`，仅允许对 `pending_dispatch` 事件人工指派；承接账号 MUST 启用、未删除且具备 `task:handle` 权限。成功时 MUST 同事务按默认规则生成 `disposal_task` 与 `task_progress(create)`、条件更新事件为 `pending_accept`、写 `system_log(task.assign)`；事件状态不符、已有未完成任务或条件更新 0 行 MUST 回滚并返回 40901。岗位账号 `staffId` 必填，个人账号取 `user.staff_id`。
+系统 MUST 提供 `POST /api/v1/tasks`（`task:dispatch`），请求体 `{eventId, assigneeId, staffId?}`，仅允许对 `pending_dispatch` 事件人工指派；承接账号 MUST 启用、未删除且具备 `task:handle` 权限。成功时 MUST 同事务按默认规则生成 `disposal_task` 与 `task_progress(create)`、条件更新事件为 `pending_accept`、写 `system_log(task.assign)`；事件状态不符、已有未完成任务或条件更新 0 行 MUST 回滚并返回 40901。岗位账号 `staffId` 必填，个人账号取 `user.staff_id`；该值可为 `null`（未绑定自然人的管理员账号），此时 `task_progress.staff_id` 写 `NULL`。
 
 #### Scenario: 管理员对待派发事件人工指派成功
 
-- **WHEN** `admin` 对一条 `pending_dispatch` 事件请求 `POST /api/v1/tasks`，请求体 `{"eventId": <id>, "assigneeId": <校门岗位账号 id>}`
-- **THEN** HTTP 200，`code` 为 0，`data.taskNo` 匹配 `TK-` 前缀、`data.eventStatus` 为 `pending_accept`、`data.assigneeName` 为"校门保安亭"；数据库中该事件 `status` 为 `pending_accept`，新增一条 `disposal_task`（`assignee_id`、`assigner_id=admin id`、`status='pending_accept'`、`priority` 与 `deadline` 符合事件等级），`task_progress` 增加一条 `action='create'` 记录，`system_log` 增加 `module='task'`、`action='task.assign'` 记录且 `detail` 含 `fromStatus`、`toStatus`
+- **WHEN** `admin`（未绑定自然人）对一条 `pending_dispatch` 事件请求 `POST /api/v1/tasks`，请求体 `{"eventId": <id>, "assigneeId": <校门岗位账号 id>}`
+- **THEN** HTTP 200，`code` 为 0，`data.taskNo` 匹配 `TK-` 前缀、`data.eventStatus` 为 `pending_accept`、`data.assigneeName` 为"校门保安亭"；数据库中该事件 `status` 为 `pending_accept`，新增 `disposal_task`（`assignee_id`、`assigner_id=admin id`、`status='pending_accept'`）、`task_progress`（`action='create'`、`staff_id` 为 `null`）、`system_log(task.assign)`
 
 #### Scenario: 非待派发事件返回 40901
 
@@ -158,7 +158,7 @@
 
 ### Requirement: 提交处置反馈
 
-系统 MUST 提供 `POST /api/v1/tasks/{id}/feedback`（`task:handle`），请求体 `{staffId?, content, result?, mediaPaths?}`；仅承接账号本人可操作（40301），仅 `processing` 任务允许（否则 40901）。`content` 去空白 MUST 为 1–2000 字、`result`≤64 字、`mediaPaths`≤9 条（否则 40001）；岗位账号 `staffId` 必填本区域在岗（40001）。成功时 MUST 同事务写入 `disposal_feedback`、条件更新任务与事件为 `pending_recheck`（任务写 `submitted_at`）、写 `task_progress(submit)` 与 `system_log(task.feedback)`；任一步 0 行 MUST 回滚并 40901。
+系统 MUST 提供 `POST /api/v1/tasks/{id}/feedback`（`task:handle`），请求体 `{staffId?, content, result?, mediaPaths?}`；仅承接账号本人可操作（40301），仅 `processing` 任务允许（否则 40901）。`content` 去空白 MUST 为 1–2000 字、`result`≤64 字、`mediaPaths`≤9 条（否则 40001）；岗位账号 `staffId` 必填本区域在岗（40001）。个人账号 `submitter_id` 取登录账号、`staff_id` 取 `user.staff_id`，可为 `null`（未绑定自然人），不视为错误。成功时 MUST 同事务写入 `disposal_feedback`、条件更新任务与事件为 `pending_recheck`（任务写 `submitted_at`）、写 `task_progress(submit)` 与 `system_log(task.feedback)`；任一步 0 行 MUST 回滚并 40901。
 
 #### Scenario: 岗位账号提交反馈成功
 
@@ -167,8 +167,13 @@
 
 #### Scenario: 个人账号提交反馈无需 staffId
 
-- **WHEN** 一条任务由个人账号（如 `admin`，`staff_id=1`）承接并已完成接单处于 `processing`，该账号请求提交反馈且请求体不传 `staffId`
-- **THEN** HTTP 200，`code` 为 0；`disposal_feedback.staff_id` 为 `1`、`submitter_id` 为 `admin` 账号 id，任务与事件均变为 `pending_recheck`
+- **WHEN** 一条任务由 `user.staff_id=null` 的个人账号（如管理员）承接并处于 `processing`，该账号请求提交反馈且请求体不传 `staffId`
+- **THEN** HTTP 200，`code` 为 0；`disposal_feedback.staff_id` 为 `null`、`submitter_id` 为该账号 id，任务与事件均变为 `pending_recheck`
+
+#### Scenario: 个人账号提交反馈取已绑定自然人
+
+- **WHEN** 一条任务由 `user.staff_id=2` 的个人账号承接，该账号提交反馈并传入 `{"staffId":999,...}`（请求体 staffId 被忽略）
+- **THEN** HTTP 200，`code` 为 0；`disposal_feedback.staff_id` 为 2（取登录账号绑定值）
 
 #### Scenario: 参数校验失败返回 40001
 
@@ -187,12 +192,12 @@
 
 ### Requirement: 复查
 
-系统 MUST 提供 `POST /api/v1/tasks/{id}/recheck`（`task:recheck`），请求体 `{staffId?, result: pass|return, note?}`；仅 `pending_recheck` 任务允许（否则 40901），`return` 时 `note` 去空白 MUST 非空（否则 40001），`note`≤500 字。`pass` MUST 同事务将任务置 `done`（写 `finished_at`）、事件置 `archived`、写 `event_review(recheck, pass)`、`task_progress(complete)` 与 `system_log(task.recheck)`；`return` MUST 将任务与事件置回 `processing` 并写 `event_review(recheck, return)`、`task_progress(return)`；任一步 0 行 MUST 回滚并 40901。
+系统 MUST 提供 `POST /api/v1/tasks/{id}/recheck`（`task:recheck`），请求体 `{staffId?, result: pass|return, note?}`；仅 `pending_recheck` 任务允许（否则 40901），`return` 时 `note` 去空白 MUST 非空（否则 40001），`note`≤500 字。`pass` MUST 同事务把任务置 `done`（写 `finished_at`）、事件置 `archived`，并写 `event_review(recheck, pass)`、`task_progress(complete)`、`system_log(task.recheck)`；`return` MUST 把任务与事件置回 `processing` 并写 `event_review(recheck, return)`、`task_progress(return)`；任一步 0 行 MUST 回滚并 40901。
 
 #### Scenario: 复查通过
 
-- **WHEN** `admin` 对一条 `pending_recheck` 任务请求 `POST /api/v1/tasks/{id}/recheck`，请求体 `{"result": "pass", "note": "现场处置到位，同意归档"}`
-- **THEN** HTTP 200，`code` 为 0，`data.status` 为 `done`、`data.eventStatus` 为 `archived`、`data.result` 为 `pass`、`data.reviewId` 非空；数据库任务 `status='done'` 且 `finished_at` 非空，事件 `status='archived'`，`event_review` 新增 `review_type='recheck'`、`result='pass'`、`reviewer_id=admin id`、`staff_id=1` 的记录，`task_progress` 新增 `action='complete'` 记录，`system_log` 新增 `action='task.recheck'` 且 `detail` 含 `result`/`fromStatus`/`toStatus`；事件时间线出现"复查通过"
+- **WHEN** `admin`（未绑定自然人）对一条 `pending_recheck` 任务请求 `POST /api/v1/tasks/{id}/recheck`，请求体 `{"result": "pass", "note": "现场处置到位，同意归档"}`
+- **THEN** HTTP 200，`code` 为 0，`data.status` 为 `done`、`data.eventStatus` 为 `archived`、`data.result` 为 `pass`、`data.reviewId` 非空；数据库任务 `status='done'` 且 `finished_at` 非空，事件 `status='archived'`，`event_review` 新增 `review_type='recheck'`、`result='pass'`、`reviewer_id` 为 admin id、`staff_id` 为 `null`（原为绑定人员时的值 1 不再固定），`task_progress` 新增 `action='complete'` 记录，`system_log` 新增 `action='task.recheck'` 且 `detail` 含 `result`/`fromStatus`/`toStatus`；事件时间线出现"复查通过"，事件详情该条复核 `staffName` 为 `null`、`reviewerName` 为「张伟」
 
 #### Scenario: 复查退回
 

@@ -129,13 +129,13 @@ def test_TC_11_09_feedback_media_out_of_scope():
         user_ad = _get(body_ad, "data", "user", default={}) or {}
         headers_ad = {"Authorization": f"Bearer {token_ad}"}
         if not rec.check(
-            "admin 登录 HTTP 200 / code == 0 / token 非空 / accountType=personal / staffId=1 / permissions 含 task:view",
+            "admin 登录 HTTP 200 / code == 0 / token 非空 / accountType=personal / staffId=null / permissions 含 task:view",
             resp_ad.status_code == 200
             and body_ad.get("code") == 0
             and isinstance(token_ad, str)
             and bool(token_ad)
             and user_ad.get("accountType") == "personal"
-            and user_ad.get("staffId") == 1
+            and user_ad.get("staffId") is None
             and "task:view" in (user_ad.get("permissions") or []),
             f"status={resp_ad.status_code} user={user_ad}",
         ):

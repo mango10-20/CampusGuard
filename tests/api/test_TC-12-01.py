@@ -36,7 +36,7 @@ TASK_ID = 69
 EVENT_ID = 179
 EVENT_NO = "AL-20261216-9103"
 REVIEWER_ID = 1
-STAFF_ID = 1
+STAFF_ID = None  # admin 不绑定自然人，新发生复查的 staff_id 为 NULL
 NOTE = "现场处置到位，同意归档"
 
 # 无头 WebSocket 客户端（Node 原生 WebSocket）：连上输出 READY，收到的每条消息以 MSG 前缀输出
@@ -226,7 +226,7 @@ def test_TC_12_01_recheck_pass():
             f"user=`{json.dumps(user_ad, ensure_ascii=False)}`",
         )
         if not rec.check(
-            "admin 登录 HTTP 200 / code == 0 / token 非空（personal，staffId=1，权限含 task:recheck）",
+            "admin 登录 HTTP 200 / code == 0 / token 非空（personal，staffId=null，权限含 task:recheck）",
             resp_ad.status_code == 200
             and body_ad.get("code") == 0
             and isinstance(token_ad, str)
@@ -415,7 +415,7 @@ def test_TC_12_01_recheck_pass():
         )
         last_progress = progress[-1] if progress else {}
         rec.check(
-            "详情 progress 长度 4，末条 complete/复查通过/pending_recheck→done/operatorId=1/operatorName=张伟/staffId=1/staffName=王强/content 为复查意见",
+            "详情 progress 长度 4，末条 complete/复查通过/pending_recheck→done/operatorId=1/operatorName=张伟/staffId=null/staffName=null/content 为复查意见",
             len(progress) == 4
             and last_progress.get("action") == "complete"
             and last_progress.get("actionLabel") == "复查通过"
@@ -426,7 +426,7 @@ def test_TC_12_01_recheck_pass():
             and last_progress.get("operatorId") == REVIEWER_ID
             and last_progress.get("operatorName") == "张伟"
             and last_progress.get("staffId") == STAFF_ID
-            and last_progress.get("staffName") == "王强"
+            and last_progress.get("staffName") is None
             and last_progress.get("content") == NOTE,
             f"progress={progress}",
         )
@@ -500,7 +500,7 @@ def test_TC_12_01_recheck_pass():
             f"before={task_count_before} after={task_count_after}",
         )
         rec.check(
-            "event_review 总数 +1，新增行 id=reviewId 且 event_id=179/review_type=recheck/result=pass/reviewer_id=1/staff_id=1/note 同请求/reviewed_at 非空",
+            "event_review 总数 +1，新增行 id=reviewId 且 event_id=179/review_type=recheck/result=pass/reviewer_id=1/staff_id=NULL/note 同请求/reviewed_at 非空",
             review_row is not None
             and int(review_row["id"]) == review_id
             and review_row["event_id"] == EVENT_ID
@@ -516,7 +516,7 @@ def test_TC_12_01_recheck_pass():
         )
         new_progress = progress_new[-1] if progress_new else {}
         rec.check(
-            "task_progress 总数 +1，新增行 task_id=69/action=complete/operator_id=1/staff_id=1/pending_recheck→done/content 同请求",
+            "task_progress 总数 +1，新增行 task_id=69/action=complete/operator_id=1/staff_id=NULL/pending_recheck→done/content 同请求",
             len(progress_new) == 1
             and int(tp_after["c"]) == progress_count_before + 1
             and int(tp_after["m"]) == int(new_progress.get("id"))

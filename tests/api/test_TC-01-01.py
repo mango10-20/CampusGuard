@@ -137,11 +137,11 @@ def test_TC_01_01_admin_login():
             f"- role(admin).permissions（{len(db_perms)} 项）：`{json.dumps(sorted(db_perms), ensure_ascii=False)}`",
         )
         rec.check(
-            "前置：admin 账号启用未锁定且绑定 staff_id=1",
+            "前置：admin 账号启用未锁定且未绑定自然人（staff_id=NULL）",
             admin_row is not None
             and admin_row["id"] == 1
             and admin_row["status"] == 1
-            and admin_row["staff_id"] == 1
+            and admin_row["staff_id"] is None
             and (admin_row["fail_count"] or 0) == 0
             and admin_row["locked_until"] is None
             and admin_row["deleted_at"] is None,
@@ -197,7 +197,7 @@ def test_TC_01_01_admin_login():
                   f"needSelectStaff={user.get('needSelectStaff')!r}")
         rec.check("user.areaId == null", user.get("areaId") is None,
                   f"areaId={user.get('areaId')!r}")
-        rec.check("user.staffId == 1", user.get("staffId") == 1,
+        rec.check("user.staffId == null", user.get("staffId") is None,
                   f"staffId={user.get('staffId')!r}")
         roles = user.get("roles") or []
         rec.check("user.roles 含 admin", isinstance(roles, list) and "admin" in roles,

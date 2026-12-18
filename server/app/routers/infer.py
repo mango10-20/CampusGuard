@@ -10,7 +10,9 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.exceptions import AppError
 from app.core.responses import ok
+from app.schemas.detection_tasks import FinishTaskIn
 from app.schemas.infer import HeartbeatIn, InferEventIn
+from app.services import detection_tasks as detection_tasks_service
 from app.services import infer as infer_service
 
 router = APIRouter(tags=["infer"])
@@ -74,3 +76,23 @@ def infer_heartbeat(
 ):
     """摄像头心跳：只更新 status 与 last_heartbeat，不写日志。"""
     return ok(infer_service.record_heartbeat(db, payload))
+
+
+@router.get("/infer/tasks/next")
+def infer_task_next(
+    _internal=Depends(require_internal),
+    db: Session = Depends(get_db),
+):
+    """领取一条 queued 检测任务；空队列返回 data=null，不写库。"""
+    return ok(detection_tasks_service.claim_next_task(db))
+
+
+@router.post("/infer/tasks/{task_id}/finish")
+def infer_task_finish(
+    task_id: int,
+    payload: FinishTaskIn,
+    _internal=Depends(require_internal),
+    db: Session = Depends(get_db),
+):
+    """检测任务完成回执：写 eventCount，无命中也置 done。"""
+    return ok(detection_tasks_service.finish_task(db, task_id, payload.event_count, payload.error_message))

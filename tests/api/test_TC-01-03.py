@@ -166,7 +166,7 @@ def test_TC_01_03_viewer_login_api():
             "username": TEMP_USERNAME,
             "realName": "普通查看",
             "accountType": "personal",
-            "staffId": 1,
+            "staffId": 2,
             "roleIds": [3],
             "password": TEMP_PASSWORD,
         }
@@ -189,7 +189,7 @@ def test_TC_01_03_viewer_login_api():
             and temp_id > max_user_before
             and create_data.get("username") == TEMP_USERNAME
             and create_data.get("accountType") == "personal"
-            and create_data.get("staffId") == 1
+            and create_data.get("staffId") == 2
             and create_data.get("areaId") is None
             and create_data.get("status") == 1
             and create_data.get("roles") == ["viewer"]
@@ -212,12 +212,12 @@ def test_TC_01_03_viewer_login_api():
             f"- user_role.role_id：{temp_roles}",
         )
         rec.check(
-            "① 创建后非删除账号数 8 -> 9，DB 账号为 personal/staff_id=1/area_id=NULL/status=1/must_change_pwd=0",
+            "① 创建后非删除账号数 8 -> 9，DB 账号为 personal/staff_id=2/area_id=NULL/status=1/must_change_pwd=0",
             users_after_create == users_before + 1
             and temp_row is not None
             and temp_row["username"] == TEMP_USERNAME
             and temp_row["account_type"] == "personal"
-            and temp_row["staff_id"] == 1
+            and temp_row["staff_id"] == 2
             and temp_row["area_id"] is None
             and temp_row["status"] == 1
             and temp_row["must_change_pwd"] == 0
@@ -255,10 +255,10 @@ def test_TC_01_03_viewer_login_api():
             f"user={user}",
         )
         rec.check(
-            "② user.needSelectStaff == false / mustChangePwd == false / staffId == 1 / areaId == null",
+            "② user.needSelectStaff == false / mustChangePwd == false / staffId == 2 / areaId == null",
             user.get("needSelectStaff") is False
             and user.get("mustChangePwd") is False
-            and user.get("staffId") == 1
+            and user.get("staffId") == 2
             and user.get("areaId") is None,
             f"user={user}",
         )

@@ -3,6 +3,8 @@
 用法（仓库根目录，算法环境 torch241_cu124）：
     D:\\software\\Anaconda3\\envs\\torch241_cu124\\python.exe vision\\infer.py            # 常驻循环，按 5fps 节拍
     D:\\software\\Anaconda3\\envs\\torch241_cu124\\python.exe vision\\infer.py --once     # 处理一遍启用的视频后退出
+    ... --once --show                                                              # 演示：弹本地窗口实时画检测框
+    ... --service [--show]                                                         # 常驻第三终端：轮询检测任务，空闲不推理
     ... --config vision/config.yaml
 
 说明：
@@ -199,6 +201,43 @@ class Reporter:
             log.warning("摄像头 %s 心跳上报失败：%s", camera_code, exc)
             return False
 
+    def next_task(self) -> dict | None:
+        """GET /api/v1/infer/tasks/next：领一条 queued 任务；空队列或失败返回 None。"""
+        try:
+            resp = requests.get(
+                f"{self.base_url}/api/v1/infer/tasks/next", headers=self._headers(), timeout=self.timeout
+            )
+            if resp.status_code != 200:
+                log.warning("领取检测任务失败：HTTP %s %s", resp.status_code, resp.text[:120])
+                return None
+            body = resp.json()
+            if body.get("code") != 0:
+                log.warning("领取检测任务失败：code=%s message=%s", body.get("code"), body.get("message"))
+                return None
+            return body.get("data") or None
+        except Exception as exc:
+            log.warning("领取检测任务异常：%s", exc)
+            return None
+
+    def finish_task(self, task_id: int, event_count: int, error_message: str | None = None) -> bool:
+        """POST /api/v1/infer/tasks/{id}/finish：回执事件数，无命中也报 0。"""
+        body = {"eventCount": event_count}
+        if error_message:
+            body["errorMessage"] = error_message
+        try:
+            resp = requests.post(
+                f"{self.base_url}/api/v1/infer/tasks/{task_id}/finish",
+                headers=self._headers(), json=body, timeout=self.timeout,
+            )
+            if resp.status_code == 200 and resp.json().get("code") == 0:
+                log.info("检测任务 %s 回执成功：eventCount=%s", task_id, event_count)
+                return True
+            log.warning("检测任务 %s 回执失败：HTTP %s %s", task_id, resp.status_code, resp.text[:120])
+            return False
+        except Exception as exc:
+            log.warning("检测任务 %s 回执异常：%s", task_id, exc)
+            return False
+
     def _post_one(self, payload: dict) -> bool:
         try:
             resp = requests.post(
@@ -303,7 +342,8 @@ def _video_duration(path: Path) -> float:
 def save_clip(ev: RuleEvent, source_path: Path) -> str | None:
     """关闭事件时从原始素材截取事件开始前 3s 起最长 10s 片段到 static/clips。
 
-    先尝试 -c copy（流拷贝）；失败或时长异常时回退 libx264 重编码。失败仅警告并返回 None。
+    统一用 libx264 重编码为 H.264/yuv420p：源视频可能是 HEVC，流拷贝会让浏览器无法播放。
+    失败仅警告并返回 None。
     """
     if not source_path.is_file():
         log.warning("原始素材缺失，无法生成片段 %s：%s", ev.event_key, source_path)
@@ -320,27 +360,26 @@ def save_clip(ev: RuleEvent, source_path: Path) -> str | None:
             ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
             "-ss", f"{clip_start:.3f}", "-i", str(source_path), "-t", "10", "-an",
         ]
-        attempts = [
-            base_cmd + ["-c", "copy", "-movflags", "+faststart", str(target)],
-            base_cmd + ["-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target)],
+        cmd = base_cmd + [
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target),
         ]
-        for attempt in attempts:
-            try:
-                proc = subprocess.run(attempt, capture_output=True, timeout=60)
-            except Exception as exc:
-                log.warning("片段裁剪命令异常 %s：%s", ev.event_key, exc)
-                continue
-            if proc.returncode != 0 or not target.is_file() or target.stat().st_size == 0:
-                continue
-            duration = _video_duration(target)
-            if 0.0 < duration <= 10.5:
-                return f"clips/{name}"
-            log.warning("片段时长异常 %.2fs（%s），尝试回退重编码", duration, ev.event_key)
-            try:
-                target.unlink()
-            except OSError:
-                pass
-        log.warning("片段生成失败，close 上报将不带片段：%s", ev.event_key)
+        try:
+            proc = subprocess.run(cmd, capture_output=True, timeout=60)
+        except Exception as exc:
+            log.warning("片段裁剪命令异常 %s：%s", ev.event_key, exc)
+            return None
+        if proc.returncode != 0 or not target.is_file() or target.stat().st_size == 0:
+            log.warning("片段生成失败，close 上报将不带片段：%s；%s", ev.event_key, proc.stderr[-200:] if proc.stderr else "")
+            return None
+        duration = _video_duration(target)
+        if 0.0 < duration <= 10.5:
+            return f"clips/{name}"
+        log.warning("片段时长异常 %.2fs（%s），close 上报将不带片段", duration, ev.event_key)
+        try:
+            target.unlink()
+        except OSError:
+            pass
         return None
     except Exception as exc:
         log.warning("片段生成异常 %s：%s", ev.event_key, exc)
@@ -351,8 +390,13 @@ def save_clip(ev: RuleEvent, source_path: Path) -> str | None:
 class VisionRuntime:
     """配置/模型加载、逐帧推理解析、事件处理与上报组装。"""
 
-    def __init__(self, config: dict):
+    def __init__(self, config: dict, show: bool = False, show_fps: float = 5.0, show_classes: str = ""):
         self.config = config
+        self.show = show
+        self.show_delay_ms = max(1, int(1000.0 / max(0.1, show_fps)))
+        # 演示窗口只画白名单类别的框；为空则不过滤。仅影响画面，不影响推理/规则/上报。
+        self.show_classes = {c.strip().lower() for c in show_classes.split(",") if c.strip()}
+        self._show_window = "CampusGuard - Live Detection"
         self.reporter = Reporter(config["server"])
         self.engine = RuleEngine(config)
         self.cameras = {c["code"]: c for c in config["cameras"]}
@@ -367,6 +411,8 @@ class VisionRuntime:
         self.last_frames: dict[str, Any] = {}
         self.snapshot_paths: dict[str, str] = {}  # eventKey -> snapshotPath（open 时生成）
         self.heartbeat_interval_sec = 30.0
+        # 常驻任务模式：上报 eventKey 追加任务 id 后缀，彻底隔离历史；规则引擎内部 key 不变
+        self.event_key_suffix = ""
 
     def heartbeat_all(self) -> None:
         """向所有启用摄像头上报一次心跳；停用路跳过，失败只记日志。"""
@@ -405,6 +451,62 @@ class VisionRuntime:
                 log.warning("模型批推理失败（第 %s 次）：%s", attempt + 1, exc)
         return None
 
+    # ---------- 演示可视化 ----------
+    def show_tick(
+        self,
+        tick_items: list[tuple[str, Any]],
+        gen_list: list[list[Detection]],
+        spec_list: list[list[Detection]],
+        events_by_cam: dict[str, list[RuleEvent]],
+    ) -> None:
+        """演示模式：画双模型检测框与事件横幅，弹出本地窗口；正式运行默认关闭。"""
+        if not self.show or not tick_items:
+            return
+        def allowed(det: Detection) -> bool:
+            return not self.show_classes or det.cls_name.lower() in self.show_classes
+
+        panels: list[Any] = []
+        for idx, (cam_code, frame) in enumerate(tick_items):
+            panel = frame.copy()
+            # 通用模型=青色，专项模型=红色；演示脚本可配白名单只画指定类别，过滤仅作用于画面
+            gen_show = [d for d in gen_list[idx] if allowed(d)]
+            spec_show = [d for d in spec_list[idx] if allowed(d)]
+            for det in gen_show:
+                x1, y1, x2, y2 = (int(v) for v in det.bbox)
+                cv2.rectangle(panel, (x1, y1), (x2, y2), (255, 200, 0), 2)
+                cv2.putText(panel, f"G:{det.cls_name} {det.conf:.2f}", (x1, max(16, y1 - 6)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 200, 0), 1, cv2.LINE_AA)
+            for det in spec_show:
+                x1, y1, x2, y2 = (int(v) for v in det.bbox)
+                cv2.rectangle(panel, (x1, y1), (x2, y2), (0, 0, 255), 2)
+                cv2.putText(panel, f"S:{det.cls_name} {det.conf:.2f}", (x1, max(16, y1 - 6)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 255), 1, cv2.LINE_AA)
+            cv2.rectangle(panel, (0, 0), (panel.shape[1], 28), (30, 30, 30), -1)
+            cv2.putText(panel, f"{cam_code} | GEN {len(gen_show)}  SPEC {len(spec_show)}",
+                        (8, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
+            # 该帧触发的事件横幅：open=红色触发，close=绿色结束
+            cam_events = events_by_cam.get(cam_code, [])
+            if cam_events:
+                line = "  ".join(f"{e.event_type.upper()} {e.state.upper()}" for e in cam_events)
+                cv2.rectangle(panel, (0, panel.shape[0] - 34), (panel.shape[1], panel.shape[0]), (0, 0, 180), -1)
+                cv2.putText(panel, f"EVENT: {line}", (8, panel.shape[0] - 10),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 255), 2, cv2.LINE_AA)
+            panels.append(panel)
+        # 多路横向拼接，一次只看一张窗口
+        height = max(p.shape[0] for p in panels)
+        mosaic = panels[0] if len(panels) == 1 else cv2.hconcat(
+            [cv2.resize(p, (int(p.shape[1] * height / p.shape[0]), height)) for p in panels]
+        )
+        cv2.imshow(self._show_window, mosaic)
+        cv2.waitKey(self.show_delay_ms)
+
+    def close_show(self) -> None:
+        """演示结束停留片刻后关闭窗口，留时间看清最后一帧。"""
+        if not self.show:
+            return
+        cv2.waitKey(1500)
+        cv2.destroyAllWindows()
+
     def process_tick(
         self,
         tick_items: list[tuple[str, Any]],
@@ -425,13 +527,16 @@ class VisionRuntime:
                 spec_list = [[] for _ in batch]
             else:
                 gen_list, spec_list = result
+            events_by_cam: dict[str, list[RuleEvent]] = {}
             for idx, (cam_code, _frame) in enumerate(batch):
                 events = self.engine.process_frame(
                     cam_code, t, now_dt, video_times.get(cam_code, t),
                     {"general": gen_list[idx], "special": spec_list[idx]},
                 )
+                events_by_cam[cam_code] = events
                 all_events.extend(events)
                 self.handle_events(events, cam_code)
+            self.show_tick(batch, gen_list, spec_list, events_by_cam)
         return all_events
 
     # ---------- 事件载荷与媒体 ----------
@@ -442,8 +547,13 @@ class VisionRuntime:
             x1, y1, x2, y2 = ev.bbox
             bbox_xywh = [round(x1, 1), round(y1, 1), round(x2 - x1, 1), round(y2 - y1, 1)]
         model_type = rule.get("modelType", "general")
+        event_key = ev.event_key
+        # getattr 兜底：单元测试用 __new__ 构造 runtime 时未走 __init__
+        suffix = getattr(self, "event_key_suffix", "")
+        if suffix:
+            event_key = f"{event_key}{suffix}"
         return {
-            "eventKey": ev.event_key,
+            "eventKey": event_key,
             "cameraCode": ev.camera_code,
             "ruleId": ev.rule_id,
             "regionId": rule.get("regionId"),
@@ -555,6 +665,7 @@ def run_once(runtime: VisionRuntime) -> int:
     if runtime.reporter.pending:
         log.warning("--once 结束时仍有 %s 条载荷未上报", len(runtime.reporter.pending))
     log.info("--once 完成：共发送 %s 条、剩余 %s 条", runtime.reporter.total_sent, len(runtime.reporter.pending))
+    runtime.close_show()
     return 0
 
 
@@ -616,6 +727,127 @@ def run_loop(runtime: VisionRuntime) -> int:
         runtime.reporter.flush(deadline_ts=time.time() + 5.0)
         if runtime.reporter.pending:
             log.warning("退出时仍有 %s 条载荷未上报", len(runtime.reporter.pending))
+        runtime.close_show()
+    return 0
+
+
+# ------------------------------------------------------------------ 常驻任务服务
+def _transcode_for_detect(source: Path, target: Path) -> bool:
+    """把上传原片转成 854x480/5fps 检测版（H.264/yuv420p），失败返回 False。"""
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    cmd = [
+        ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(source),
+        "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2:color=black,fps=5",
+        "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart", str(target),
+    ]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, timeout=300)
+        if proc.returncode != 0:
+            log.warning("任务视频转码失败：%s", proc.stderr.decode(errors="replace")[-300:])
+            return False
+        return target.is_file() and target.stat().st_size > 0
+    except Exception as exc:
+        log.warning("任务视频转码异常：%s", exc)
+        return False
+
+
+def execute_detection_task(runtime: VisionRuntime, base_config: dict, task: dict) -> int:
+    """用一张任务临时构造单路推理上下文，跑一遍上传视频，返回检出的事件数（open 次数）。"""
+    task_id = int(task["taskId"])
+    cam_code = task["cameraCode"]
+    # 上传原片相对 static/ 存储（与快照/片段一致），不是相对仓库根
+    src_rel = task.get("sourcePath") or ""
+    source_path = resolve_path(f"static/{src_rel}") if not Path(src_rel).is_absolute() else Path(src_rel)
+    detect_tmp = STATIC_DIR / "uploads" / f".task-{task_id}-detect.mp4"
+    # 保存运行时状态，任务结束恢复，避免污染空闲轮询与其他任务
+    saved = (runtime.config, runtime.engine, runtime.cameras, runtime.rule_lookup, runtime.event_key_suffix)
+    try:
+        if not source_path.is_file():
+            raise RuntimeError(f"上传视频不存在：{source_path}")
+        if not _transcode_for_detect(source_path, detect_tmp):
+            raise RuntimeError("上传视频转码检测版失败")
+
+        task_config = dict(base_config)
+        task_config["cameras"] = [{
+            "code": cam_code,
+            "name": f"检测任务 {task_id}",
+            "enabled": True,
+            "source": str(source_path),  # save_clip 按此截原片片段；绝对路径避免相对根解析出错
+            "detect": str(detect_tmp.relative_to(ROOT)),
+            "fps": 5,
+        }]
+        task_rules = task.get("rules") or [r for r in base_config["rules"] if r.get("cameraCode") == cam_code]
+        # 后端返回的规则不含 cameraCode/enabled，RuleEngine 按 cameraCode 分组，需补齐
+        for rule in task_rules:
+            rule.setdefault("cameraCode", cam_code)
+            rule.setdefault("enabled", True)
+        task_config["rules"] = task_rules
+        runtime.config = task_config
+        runtime.engine = RuleEngine(task_config)
+        runtime.cameras = {c["code"]: c for c in task_config["cameras"]}
+        runtime.rule_lookup = {(r["cameraCode"], int(r["id"])): r for r in task_rules}
+        runtime.event_key_suffix = f"|T{task_id}"
+
+        cap = cv2.VideoCapture(str(detect_tmp))
+        frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        if frame_count <= 0:
+            cap.release()
+            raise RuntimeError("检测版视频帧数为 0")
+        dt = 0.2  # 5fps 检测版
+        base_dt = datetime.now().astimezone() - timedelta(seconds=frame_count * dt)
+        log.info("执行检测任务 %s：%s，%s 帧，规则 %s 条", task_id, cam_code, frame_count, len(task_rules))
+        runtime.reporter.heartbeat(cam_code)  # 任务开始先报一次心跳，避免离线扫描误判
+        last_hb = time.monotonic()
+        all_events: list[RuleEvent] = []
+        for i in range(frame_count):
+            ok, frame = cap.read()
+            if not ok:
+                break
+            t = round(i * dt, 6)
+            now_dt = base_dt + timedelta(seconds=t)
+            all_events.extend(runtime.process_tick([(cam_code, frame)], t, now_dt, {cam_code: t}))
+            if time.monotonic() - last_hb >= runtime.heartbeat_interval_sec:
+                runtime.reporter.heartbeat(cam_code)
+                last_hb = time.monotonic()
+        # 文件末尾关闭仍活跃事件
+        last_t = max(0.0, round((frame_count - 1) * dt, 6))
+        tail_dt = base_dt + timedelta(seconds=last_t)
+        tail = runtime.engine.finish_camera(cam_code, last_t, tail_dt, last_t)
+        runtime.handle_events(tail, cam_code)
+        all_events.extend(tail)
+        cap.release()
+        runtime.reporter.flush(deadline_ts=time.time() + 5.0)
+        event_count = sum(1 for e in all_events if e.state == "open")
+        log.info("检测任务 %s 完成：检出 %s 条事件", task_id, event_count)
+        if runtime.show:
+            runtime.close_show()
+        return event_count
+    finally:
+        (runtime.config, runtime.engine, runtime.cameras, runtime.rule_lookup, runtime.event_key_suffix) = saved
+        detect_tmp.unlink(missing_ok=True)
+
+
+def run_service(runtime: VisionRuntime, config: dict, poll_sec: float = 2.0) -> int:
+    """常驻第三终端：空闲只轮询任务、不读素材不推理；领到才转码执行并回执。"""
+    log.info("进入检测服务模式：每 %.1fs 轮询任务，空闲不读素材、不推理", poll_sec)
+    try:
+        while True:
+            task = runtime.reporter.next_task()
+            if not task:
+                time.sleep(poll_sec)
+                continue
+            task_id = int(task.get("taskId") or 0)
+            try:
+                count = execute_detection_task(runtime, config, task)
+                runtime.reporter.finish_task(task_id, count)
+            except Exception as exc:
+                log.error("检测任务 %s 执行失败：%s", task_id, exc)
+                runtime.reporter.finish_task(task_id, 0, str(exc)[:500])
+                if runtime.show:
+                    runtime.close_show()
+    except KeyboardInterrupt:
+        log.info("检测服务收到 Ctrl+C，退出")
     return 0
 
 
@@ -624,6 +856,11 @@ def main() -> int:
     parser.add_argument("--config", default=str(SCRIPT_DIR / "config.yaml"), help="配置文件路径（默认 vision/config.yaml）")
     parser.add_argument("--once", action="store_true", help="处理一遍启用的素材后退出（验收用）")
     parser.add_argument("--no-sync-config", action="store_true", help="不从业务服务拉取配置，直接用本地 YAML")
+    parser.add_argument("--show", action="store_true", help="演示模式：弹出本地窗口实时显示检测框与事件横幅（正式运行勿开）")
+    parser.add_argument("--show-fps", type=float, default=5.0, help="演示窗口播放帧率（默认 5，画面停留 200ms/帧）")
+    parser.add_argument("--show-classes", default="", help="演示窗口只画指定类别的框，逗号分隔（如 fire,flame,fall,person）；默认不过滤。仅影响画面，不影响检测与上报")
+    parser.add_argument("--service", action="store_true", help="常驻任务模式：轮询业务服务领取检测任务，空闲不读素材不推理（第三个终端）")
+    parser.add_argument("--poll-interval-sec", type=float, default=2.0, help="任务轮询间隔（秒，默认 2）")
     parser.add_argument(
         "--heartbeat-interval-sec", type=float, default=30.0,
         help="常驻模式心跳上报间隔（秒，默认 30）",
@@ -631,13 +868,15 @@ def main() -> int:
     args = parser.parse_args()
 
     config = load_config(Path(args.config))
-    runtime = VisionRuntime(config)
+    runtime = VisionRuntime(config, show=args.show, show_fps=args.show_fps, show_classes=args.show_classes)
     runtime.reporter.wait_health()
     if not args.no_sync_config and sync_config(Path(args.config), runtime.reporter, config):
         # 配置已更新：重新校验并按新模型/规则构造运行时
         config = load_config(Path(args.config))
-        runtime = VisionRuntime(config)
+        runtime = VisionRuntime(config, show=args.show, show_fps=args.show_fps, show_classes=args.show_classes)
     runtime.heartbeat_interval_sec = max(1.0, args.heartbeat_interval_sec)
+    if args.service:
+        return run_service(runtime, config, poll_sec=max(0.5, args.poll_interval_sec))
     if args.once:
         return run_once(runtime)
     return run_loop(runtime)
