@@ -65,3 +65,6 @@ static/uploads/
 
 # ===== Office 临时锁文件 =====
 ~$*
+
+# ===== 测试执行报告只留本地 =====
+tests/reports/
