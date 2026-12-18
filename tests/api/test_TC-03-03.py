@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000/api/v1"
 REPORT_DIR = ROOT / "tests" / "reports"
 RUN_TS = datetime.now().strftime("%Y%m%d_%H%M%S")
-REPORT_PATH = REPORT_DIR / f"run_TC-03-03_{RUN_TS}.md"
+REPORT_PATH = REPORT_DIR / f"run_TC-03-03_api.md"
 
 AREA2_ALL_IDS = [171, 178, 173, 181]
 AREA2_PENDING_IDS = [171, 173]

@@ -23,7 +23,7 @@ BASE = "http://127.0.0.1:8000/api/v1"
 STATIC_BASE = "http://127.0.0.1:8000"
 REPORT_DIR = ROOT / "tests" / "reports"
 RUN_TS = datetime.now().strftime("%Y%m%d_%H%M%S")
-REPORT_PATH = REPORT_DIR / f"run_TC-03-02_{RUN_TS}.md"
+REPORT_PATH = REPORT_DIR / f"run_TC-03-02_api.md"
 
 LIST_FIELDS = {
     "id", "eventNo", "cameraId", "cameraName", "regionId", "regionName",

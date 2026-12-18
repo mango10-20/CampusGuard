@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000/api/v1"
 REPORT_DIR = ROOT / "tests" / "reports"
 RUN_TS = datetime.now().strftime("%Y%m%d_%H%M%S")
-REPORT_PATH = REPORT_DIR / f"run_TC-06-06_{RUN_TS}.md"
+REPORT_PATH = REPORT_DIR / f"run_TC-06-06_api.md"
 REASON = "重复派发，现场已核实无需处置"
 TASK_NO_RE = re.compile(r"^TK-\d{8}-\d{4}$")
 

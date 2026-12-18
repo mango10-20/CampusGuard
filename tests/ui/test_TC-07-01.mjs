@@ -23,7 +23,7 @@ const COMMAND = "node tests\\ui\\test_TC-07-01.mjs";
 const stamp = new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
 const USERNAME = `ui_nostaff_${stamp}`;
 const PASSWORD = "UiNoStaff@123";
-const reportPath = path.join(REPORT_DIR, `run_TC-07-01_ui_${stamp}.md`);
+const reportPath = path.join(REPORT_DIR, `run_TC-07-01_ui.md`);
 
 const rows = [];
 let passed = 0;

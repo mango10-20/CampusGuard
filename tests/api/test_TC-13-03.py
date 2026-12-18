@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000/api/v1"
 REPORT_DIR = ROOT / "tests" / "reports"
 RUN_TS = datetime.now().strftime("%Y%m%d_%H%M%S")
-REPORT_PATH = REPORT_DIR / f"run_TC-13-03_{RUN_TS}.md"
+REPORT_PATH = REPORT_DIR / f"run_TC-13-03_api.md"
 CAMERA_ID = 2
 SNAPSHOT_COLS = (
     "id, code, name, area_id, scene, source_type, source_path, detect_path, "

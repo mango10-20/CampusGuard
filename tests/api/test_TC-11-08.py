@@ -26,7 +26,7 @@ ROOT_HTTP = "http://127.0.0.1:8000"
 FEEDBACK_DIR = ROOT / "static" / "feedback"
 REPORT_DIR = ROOT / "tests" / "reports"
 RUN_TS = datetime.now().strftime("%Y%m%d_%H%M%S")
-REPORT_PATH = REPORT_DIR / f"run_TC-11-08_{RUN_TS}.md"
+REPORT_PATH = REPORT_DIR / f"run_TC-11-08_api.md"
 
 EXPECTED_TASK_NO = "TK-20261216-9002"
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + b"\x00" * 32

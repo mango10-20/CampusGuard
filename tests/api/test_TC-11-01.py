@@ -34,7 +34,7 @@ BASE = "http://127.0.0.1:8000/api/v1"
 WS_URL = "ws://127.0.0.1:8000/ws"
 REPORT_DIR = ROOT / "tests" / "reports"
 RUN_TS = datetime.now().strftime("%Y%m%d_%H%M%S")
-REPORT_PATH = REPORT_DIR / f"run_TC-11-01_{RUN_TS}.md"
+REPORT_PATH = REPORT_DIR / f"run_TC-11-01_api.md"
 
 EVENT_ID = 176
 EVENT_NO = "AL-20261216-9007"

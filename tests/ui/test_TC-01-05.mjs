@@ -32,7 +32,7 @@ function nowStamp() {
 }
 
 const started = nowStamp();
-const reportPath = path.join(REPORT_DIR, `run_TC-01-05_ui_${started.ts}.md`);
+const reportPath = path.join(REPORT_DIR, `run_TC-01-05_ui.md`);
 const TEMP_USERNAME = `tc0105_ui_${started.ts}`;
 
 const rows = [];

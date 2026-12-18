@@ -22,7 +22,7 @@ BASE = "http://127.0.0.1:8000/api/v1"
 ROOT_HTTP = "http://127.0.0.1:8000"
 REPORT_DIR = ROOT / "tests" / "reports"
 RUN_TS = datetime.now().strftime("%Y%m%d_%H%M%S")
-REPORT_PATH = REPORT_DIR / f"run_TC-08-06_{RUN_TS}.md"
+REPORT_PATH = REPORT_DIR / f"run_TC-08-06_api.md"
 
 
 def _db_config():

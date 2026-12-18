@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000/api/v1"
 REPORT_DIR = ROOT / "tests" / "reports"
 RUN_TS = datetime.now().strftime("%Y%m%d_%H%M%S")
-REPORT_PATH = REPORT_DIR / f"run_TC-01-05_{RUN_TS}.md"
+REPORT_PATH = REPORT_DIR / f"run_TC-01-05_api.md"
 TEMP_USERNAME = f"tc0105_{RUN_TS}"
 TEMP_PASSWORD = "Test@1234"
 

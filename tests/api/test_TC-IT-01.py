@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000/api/v1"
 REPORT_DIR = ROOT / "tests" / "reports"
 RUN_TS = datetime.now().strftime("%Y%m%d_%H%M%S")
-REPORT_PATH = REPORT_DIR / f"run_TC-IT-01_{RUN_TS}.md"
+REPORT_PATH = REPORT_DIR / f"run_TC-IT-01_api.md"
 
 DISABLED_USER_ID = 5  # post-lib
 DELETED_USER_ID = 6  # post-fire

@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000/api/v1"
 REPORT_DIR = ROOT / "tests" / "reports"
 RUN_TS = datetime.now().strftime("%Y%m%d_%H%M%S")
-REPORT_PATH = REPORT_DIR / f"run_TC-14-02_{RUN_TS}.md"
+REPORT_PATH = REPORT_DIR / f"run_TC-14-02_api.md"
 
 MSG_STATIONARY_ZERO = "参数校验失败：火烟跌倒规则的静止阈值必须为 0"
 MSG_FRAMES_REQUIRED = "参数校验失败：火烟跌倒规则需设置连续确认帧数"
