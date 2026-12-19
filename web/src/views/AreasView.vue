@@ -1,12 +1,15 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createArea, deleteArea, listAreas, updateArea } from '@/api/config'
+import { createArea, deleteArea, listAreas, listCameras, updateArea } from '@/api/config'
+import { listStaff, listStaffManage } from '@/api/accounts'
 import { useAuthStore } from '@/store/auth'
 
 const auth = useAuthStore()
 // 仅 camera:manage 可写；guard 只有 camera:view，只读
 const canManage = computed(() => auth.hasPermission('camera:manage'))
+// 详情里的人员明细：有 account:view 才显示电话与在职状态，否则只显示在岗姓名
+const canViewStaffArchive = computed(() => auth.hasPermission('account:view'))
 
 const loading = ref(false)
 const errorMessage = ref('')
@@ -19,6 +22,43 @@ const submitting = ref(false)
 const formError = ref('')
 const formRef = ref(null)
 const form = reactive({ code: '', name: '', description: '', enabled: 1 })
+
+// 详情弹窗：只读展示区域构成，所有 camera:view 账号可用
+const detailVisible = ref(false)
+const detailLoading = ref(false)
+const detailError = ref('')
+const detailArea = ref(null)
+const detailStaff = ref([])
+const detailCameras = ref([])
+
+async function loadDetail() {
+  const area = detailArea.value
+  if (!area) return
+  detailLoading.value = true
+  detailError.value = ''
+  try {
+    const [staffRows, cameraRows] = await Promise.all([
+      canViewStaffArchive.value
+        ? listStaffManage({ areaId: area.id })
+        : listStaff({ areaId: area.id }),
+      listCameras()
+    ])
+    detailStaff.value = staffRows || []
+    detailCameras.value = (cameraRows || []).filter((c) => c.areaId === area.id)
+  } catch (e) {
+    detailStaff.value = []
+    detailCameras.value = []
+    detailError.value = `明细加载失败：${e?.message || '请稍后重试'}`
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+function openDetail(row) {
+  detailArea.value = row
+  detailVisible.value = true
+  loadDetail()
+}
 
 const formRules = {
   code: [
@@ -174,10 +214,11 @@ onMounted(loadAreas)
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column v-if="canManage" label="操作" width="130" fixed="right">
+        <el-table-column label="操作" :width="canManage ? 190 : 80" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button link type="primary" size="small" @click="openDetail(row)">详情</el-button>
+            <el-button v-if="canManage" link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
+            <el-button v-if="canManage" link type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -202,6 +243,75 @@ onMounted(loadAreas)
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="submitting" @click="submitForm">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog
+      v-model="detailVisible"
+      :title="detailArea ? `区域详情 · ${detailArea.name}` : '区域详情'"
+      width="720px"
+      class="area-detail-dialog"
+    >
+      <div v-if="detailArea" class="detail-meta">
+        <div class="meta-item"><span class="meta-label">区域编码</span><span class="meta-value">{{ detailArea.code }}</span></div>
+        <div class="meta-item"><span class="meta-label">区域名称</span><span class="meta-value">{{ detailArea.name }}</span></div>
+        <div class="meta-item meta-wide"><span class="meta-label">描述</span><span class="meta-value">{{ detailArea.description || '-' }}</span></div>
+        <div class="meta-item"><span class="meta-label">启用状态</span>
+          <el-tag :type="detailArea.enabled === 1 ? 'success' : 'info'" size="small">{{ detailArea.enabled === 1 ? '启用' : '停用' }}</el-tag>
+        </div>
+        <div class="meta-item"><span class="meta-label">岗位账号</span><span class="meta-value">{{ detailArea.postAccountName || '未配置' }}</span></div>
+        <div class="meta-item"><span class="meta-label">派发状态</span>
+          <el-tag :type="detailArea.assignable ? 'success' : 'danger'" size="small">{{ detailArea.assignable ? '可派发' : '不可派发' }}</el-tag>
+        </div>
+      </div>
+
+      <el-alert v-if="detailError" :title="detailError" type="error" show-icon :closable="false" class="detail-error">
+        <template #default>
+          <el-button link type="primary" @click="loadDetail">重试</el-button>
+        </template>
+      </el-alert>
+
+      <div v-loading="detailLoading" class="detail-sections">
+        <section class="detail-section">
+          <h4 class="detail-title">区域人员（{{ detailStaff.filter((s) => s.enabled !== 0).length }}）</h4>
+          <el-table :data="detailStaff" size="small" empty-text="暂无人员">
+            <el-table-column label="姓名" min-width="120">
+              <template #default="{ row }">{{ row.name }}</template>
+            </el-table-column>
+            <el-table-column v-if="canViewStaffArchive" label="电话" min-width="150">
+              <template #default="{ row }">{{ row.phone || '-' }}</template>
+            </el-table-column>
+            <el-table-column v-if="canViewStaffArchive" label="在职状态" width="100">
+              <template #default="{ row }">
+                <el-tag :type="row.enabled === 1 ? 'success' : 'info'" size="small">{{ row.enabled === 1 ? '在职' : '离职' }}</el-tag>
+              </template>
+            </el-table-column>
+          </el-table>
+        </section>
+
+        <section class="detail-section">
+          <h4 class="detail-title">区域摄像头（{{ detailCameras.length }}）</h4>
+          <el-table :data="detailCameras" size="small" empty-text="暂无摄像头">
+            <el-table-column prop="code" label="编号" width="110" />
+            <el-table-column prop="name" label="名称" min-width="180" show-overflow-tooltip />
+            <el-table-column label="场景" width="110">
+              <template #default="{ row }">{{ row.scene || '-' }}</template>
+            </el-table-column>
+            <el-table-column label="分析" width="80">
+              <template #default="{ row }">
+                <el-tag :type="row.enabled === 1 ? 'success' : 'info'" size="small">{{ row.enabled === 1 ? '启用' : '停用' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="在线" width="80">
+              <template #default="{ row }">
+                <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">{{ row.status === 1 ? '在线' : '离线' }}</el-tag>
+              </template>
+            </el-table-column>
+          </el-table>
+        </section>
+      </div>
+      <template #footer>
+        <el-button @click="detailVisible = false">关闭</el-button>
       </template>
     </el-dialog>
   </div>
@@ -250,5 +360,52 @@ onMounted(loadAreas)
 }
 :deep(.row-unassignable) {
   background: #fff6f6;
+}
+.detail-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+  padding: 4px 2px 14px;
+}
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+}
+.meta-wide {
+  grid-column: 1 / -1;
+}
+.meta-label {
+  flex: 0 0 68px;
+  color: #7b8aa3;
+}
+.meta-value {
+  color: #16233a;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.detail-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 80px;
+}
+.detail-section {
+  border: 1px solid #e8eef6;
+  border-radius: 8px;
+  padding: 10px 12px 12px;
+}
+.detail-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #16233a;
+}
+.detail-error {
+  margin-bottom: 12px;
 }
 </style>

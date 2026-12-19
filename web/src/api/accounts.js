@@ -34,6 +34,11 @@ export function listRoles() {
   return request({ url: '/roles', method: 'get' })
 }
 
+// 在岗人员列表（/staff）：登录即可，只返回 enabled=1 的 {id,name}，可按 areaId 过滤
+export function listStaff(params = {}) {
+  return request({ url: '/staff', method: 'get', params })
+}
+
 // 人员档案（/staff）：管理列表强制带 includeDisabled=true，含离职人员
 export function listStaffManage(params = {}) {
   return request({ url: '/staff', method: 'get', params: { ...params, includeDisabled: true } })

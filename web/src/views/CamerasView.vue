@@ -334,20 +334,21 @@ onUnmounted(() => {
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="250" fixed="right">
+        <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openRegions(row)">检测范围</el-button>
-            <el-button v-if="canManage" link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
-            <template v-if="canManage">
+            <div class="action-buttons">
+              <el-button link type="primary" size="small" @click="openRegions(row)">检测范围</el-button>
+              <el-button v-if="canManage" link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
               <el-upload
+                v-if="canManage"
                 :show-file-list="false"
                 :http-request="(options) => handleUploadRequest(row, options)"
                 accept=".mp4,.avi,.mov"
               >
                 <el-button link type="primary" size="small" :loading="uploadingId === row.id">添加本地视频</el-button>
               </el-upload>
-              <el-button link type="success" size="small" :loading="startingId === row.id" @click="handleStart(row)">启动检测</el-button>
-            </template>
+              <el-button v-if="canManage" link type="success" size="small" :loading="startingId === row.id" @click="handleStart(row)">启动检测</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -452,6 +453,15 @@ onUnmounted(() => {
   justify-content: center;
   font-size: 11px;
   color: #93a4bd;
+}
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+.action-buttons .el-button {
+  margin: 0;
 }
 .path-line {
   font-size: 12px;
