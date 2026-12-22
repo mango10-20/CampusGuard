@@ -178,9 +178,69 @@ def event_key_for(camera_code: str, rule_id: int, event_type: str, target_id: st
     return f"{camera_code}|{rule_id}|{event_type}|{target_id}"
 
 
+# 演示窗口红框着色：检测框与活跃目标框的 IoU 达到此阈值即视为同一目标
+ACTIVE_BOX_IOU = 0.9
+
+
+def active_event_boxes(engine: "RuleEngine", camera_code: str) -> list[tuple[tuple[float, float, float, float], str]]:
+    """返回该摄像头当前活跃（open~close）的跟踪类事件框与事件类型。
+
+    只取 kind="tracking" 的活跃事件：连续帧类（fire/fall/smoke）是场景级事件，
+    没有对应单个目标框，不参与红框着色。bbox 每次命中都会刷新为当前帧检测框。
+    """
+    out: list[tuple[tuple[float, float, float, float], str]] = []
+    for active in engine._active.values():
+        if active.camera_code != camera_code or active.kind != "tracking" or active.bbox is None:
+            continue
+        out.append((active.bbox, active.event_type))
+    return out
+
+
+def match_active_box(
+    det_bbox: tuple[float, float, float, float],
+    active_boxes: list[tuple[tuple[float, float, float, float], str]],
+) -> str | None:
+    """检测框命中任一活跃事件框则返回事件类型，否则 None。纯函数，不改动入参。"""
+    for box, event_type in active_boxes:
+        if iou(det_bbox, box) >= ACTIVE_BOX_IOU:
+            return event_type
+    return None
+
+
 def _floor_sec(seconds: float) -> int:
     """向下取整秒，加极小容差避免 3.0 计算成 2.999999。"""
     return max(0, int(seconds + 1e-6))
+
+
+# 占用类跟踪规则：必须绑定区域，否则会退化为"画面内任意静止目标均算占用"
+REGION_BOUND_TRACKING_TYPES = frozenset({"illegal_park", "fire_lane"})
+
+
+def regions_from_task(task_regions: list[dict] | None, base_regions: list[dict]) -> list[dict]:
+    """任务带 regions 时整体替换本地配置；旧任务无 regions 时沿用本地配置。"""
+    return list(task_regions) if task_regions else list(base_regions)
+
+
+def apply_task_region_snapshot(rules: list[dict], regions: list[dict] | None) -> list[dict]:
+    """按任务下发区域快照过滤占用类规则。
+
+    任务未带 regions（旧任务）时原样返回，维持既有行为；带 regions 时，
+    illegal_park/fire_lane 规则必须绑定快照中启用的区域，否则剔除，
+    避免 regionId 为空时按"无区域"处理导致区域外目标误报。其余规则不受影响。
+    """
+    if not regions:
+        return list(rules)
+    valid_ids = {int(r["id"]) for r in regions if r.get("enabled", True)}
+    kept: list[dict] = []
+    for rule in rules:
+        if rule.get("eventType") not in REGION_BOUND_TRACKING_TYPES:
+            kept.append(rule)
+            continue
+        region_id = rule.get("regionId")
+        if region_id is None or int(region_id) not in valid_ids:
+            continue
+        kept.append(rule)
+    return kept
 
 
 class RuleEngine:

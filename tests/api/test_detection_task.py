@@ -137,7 +137,11 @@ def test_internal_claim_finish():
         detail = claimed.json()["data"]
         assert detail is not None and detail["taskId"] == task_id
         assert detail["status"] == "running" and detail["cameraCode"] == "CAM-01"
-        assert "rules" in detail
+        assert "rules" in detail and "regions" in detail
+        for rule in detail["rules"]:
+            assert "regionId" in rule and "cameraCode" in rule, f"规则缺字段: {rule}"
+            assert rule["cameraCode"] == "CAM-01"
+        assert isinstance(detail["regions"], list)
 
         # finish 0 事件
         done = client.post(f"/infer/tasks/{task_id}/finish", headers=INTERNAL, json={"eventCount": 0})
@@ -149,3 +153,45 @@ def test_internal_claim_finish():
         # 非法再回执
         again = client.post(f"/infer/tasks/{task_id}/finish", headers=INTERNAL, json={"eventCount": 1})
         assert again.status_code == 409 and again.json()["code"] == 40901, again.text
+
+
+def test_claim_dispatches_region_snapshot():
+    """领取任务下发 regionId/cameraCode 与区域快照；顶点与库当前值一致。"""
+    with httpx.Client(base_url=BASE, timeout=15.0) as client:
+        headers = _login(client)
+        # 库当前值作为断言基准（页面改区域后用例仍成立）
+        cam_regions = client.get("/cameras/5/regions", headers=headers).json()["data"]
+        region = next((r for r in cam_regions if r["id"] == 2), None)
+        assert region is not None, "CAM-05 区域 2 不存在，无法验证区域快照"
+        rules = client.get("/rules", headers=headers).json()["data"]
+        fire_rule = next((r for r in rules if r.get("cameraId") == 5
+                          and r["eventType"] == "fire_lane" and r["regionId"] == 2), None)
+        assert fire_rule is not None, "CAM-05 fire_lane 规则未绑定区域 2"
+
+        # 排空遗留 queued 任务
+        for _ in range(20):
+            stale = client.get("/infer/tasks/next", headers=INTERNAL).json()["data"]
+            if stale is None:
+                break
+            client.post(f"/infer/tasks/{stale['taskId']}/finish", headers=INTERNAL, json={"eventCount": 0})
+
+        up = client.post("/cameras/5/video", headers=headers,
+                         files={"file": ("x.mp4", _make_mp4(), "video/mp4")})
+        task_id = up.json()["data"]["taskId"]
+        client.post(f"/detection-tasks/{task_id}/start", headers=headers)
+
+        claimed = client.get("/infer/tasks/next", headers=INTERNAL)
+        assert claimed.status_code == 200, claimed.text
+        detail = claimed.json()["data"]
+        assert detail is not None and detail["taskId"] == task_id
+
+        rule5 = next((r for r in detail["rules"] if r["id"] == fire_rule["id"]), None)
+        assert rule5 is not None, f"未下发 CAM-05 fire_lane 规则: {detail['rules']}"
+        assert rule5["regionId"] == 2 and rule5["cameraCode"] == "CAM-05"
+
+        snap = next((r for r in detail["regions"] if r["id"] == 2), None)
+        assert snap is not None, f"regions 段缺区域 2: {detail['regions']}"
+        assert snap["cameraCode"] == "CAM-05" and snap["points"] == region["points"]
+        assert snap["bufferPx"] == region["bufferPx"] and snap["enabled"] is True
+
+        client.post(f"/infer/tasks/{task_id}/finish", headers=INTERNAL, json={"eventCount": 0})

@@ -9,7 +9,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rules import Detection, RuleEngine, level_for  # noqa: E402
+from rules import (  # noqa: E402
+    Detection, RuleEngine, ACTIVE_BOX_IOU, active_event_boxes, apply_task_region_snapshot,
+    level_for, match_active_box, regions_from_task,
+)
 
 TZ = timezone(timedelta(hours=8))
 BASE_DT = datetime(2026, 12, 16, 12, 0, 0, tzinfo=TZ)
@@ -285,6 +288,76 @@ for i in range(11):  # open at t=1.0? min_dur=2 -> open at 2.0
     ev_fin += feed(eng_fin, "CAM-01", round(i * 0.2, 3), special=[fire_det])
 fin = eng_fin.finish_camera("CAM-01", 2.2, BASE_DT + timedelta(seconds=2.2), 2.2)
 check("finish: EOF 时关闭活跃事件", len([e for e in ev_fin if e.state == "open"]) == 1 and len(fin) == 1 and fin[0].state == "close", str(fin))
+
+# ---------- 8. 任务区域快照：替换本地配置、区域外目标不报、无绑定规则跳过 ----------
+# 任务下发的区域 2：纵向梯形（近处禁停区），与本地 config.yaml 的旧横向宽梯形不同
+snap_region = {"id": 2, "cameraCode": "CAM-05", "points": [[0.25, 0.98], [0.44, 0.11], [0.51, 0.12], [0.72, 0.98]], "bufferPx": 10, "enabled": True}
+local_region = {"id": 2, "cameraCode": "CAM-05", "points": [[0.10, 0.55], [0.92, 0.52], [0.94, 0.88], [0.08, 0.90]], "bufferPx": 8, "enabled": True}
+merged = regions_from_task([snap_region], [local_region])
+check("task-region: 带 regions 时整体替换本地区域", len(merged) == 1 and merged[0]["points"] == snap_region["points"], str(merged))
+check("task-region: 无 regions 时沿用本地区域", regions_from_task(None, [local_region])[0]["points"] == local_region["points"])
+
+# 近处车（底边中心约 440,342）在禁停区内；远处车（约 503,109）在区域外
+near_car = Detection("car", 0.82, (360.0, 220.0, 520.0, 342.0))
+far_car = Detection("car", 0.78, (470.0, 60.0, 536.0, 109.0))
+r_fire_lane = rule(16, "CAM-05", "fire_lane", "general", ["car", "truck", "bus"],
+                   threshold=0.6, confirm=0, min_dur=1, max_gap=15, stationary=10,
+                   cooldown=300, region=2, level="mid")
+kept = apply_task_region_snapshot([r_fire_lane], [snap_region])
+check("task-region: 绑定区域的占用规则保留", len(kept) == 1)
+eng_task = engine_for(kept, merged)
+ev_task = []
+for i in range(12):  # t=0..2.2，近处车静止满 1s
+    ev_task += feed(eng_task, "CAM-05", round(i * 0.2, 3), general=[near_car, far_car])
+task_opens = [e for e in ev_task if e.state == "open"]
+check("task-region: 区域内车触发、区域外车不触发（只 1 条）",
+      len(task_opens) == 1 and task_opens[0].target_id.startswith("TRK-"), str([(e.target_id, e.event_key) for e in task_opens]))
+
+# 无 regionId / 区域不在快照中：占用规则被剔除，其余规则不受影响
+r_no_region = rule(17, "CAM-05", "fire_lane", "general", ["car"], confirm=0, region=None)
+r_missing_region = rule(18, "CAM-05", "illegal_park", "general", ["car"], confirm=0, region=99)
+r_fire_keep = rule(19, "CAM-05", "fire", "special", ["fire"], confirm=2, min_dur=1, region=None)
+filtered = apply_task_region_snapshot([r_no_region, r_missing_region, r_fire_keep], [snap_region])
+check("task-region: 无 regionId 与区域不在快照中的占用规则被跳过",
+      len(filtered) == 1 and filtered[0]["id"] == 19, str([r["id"] for r in filtered]))
+eng_skip = engine_for(filtered, merged)
+ev_skip = []
+for i in range(12):
+    ev_skip += feed(eng_skip, "CAM-05", round(i * 0.2, 3), general=[near_car, far_car], special=[fire_det])
+check("task-region: 跳过的规则不产生事件、其余规则正常",
+      len([e for e in ev_skip if e.state == "open"]) == 1 and
+      [e for e in ev_skip if e.state == "open"][0].event_key.startswith("CAM-05|19|"),
+      str([e.event_key for e in ev_skip if e.state == "open"]))
+check("task-region: 旧任务无 regions 时不过滤占用规则",
+      len(apply_task_region_snapshot([r_no_region, r_missing_region], None)) == 2)
+
+# ---------- 9. 演示窗口红框着色：活跃事件框查询与匹配 ----------
+# eng_task 此时有 1 条活跃的 fire_lane 事件（近处车），远处车未触发
+active_boxes = active_event_boxes(eng_task, "CAM-05")
+check("redbox: 活跃跟踪类事件框被返回且为跟踪类事件类型",
+      len(active_boxes) == 1 and active_boxes[0][1] == "fire_lane", str(active_boxes))
+check("redbox: 返回的框是近处车当前框（与检测框重合）",
+      len(active_boxes) == 1 and abs(active_boxes[0][0][2] - near_car.bbox[2]) < 1e-6,
+      str(active_boxes))
+# 连续帧类事件（fire）属场景级，不应出现在跟踪类活跃框里
+eng_presence = engine_for([r_fire])
+for i in range(11):
+    feed(eng_presence, "CAM-01", round(i * 0.2, 3), special=[fire_det])
+check("redbox: 连续帧类事件不进入活跃目标框",
+      len(active_event_boxes(eng_presence, "CAM-01")) == 0,
+      str(active_event_boxes(eng_presence, "CAM-01")))
+# 匹配：命中 / 不命中 / 小幅抖动仍命中 / 无活跃框
+check("redbox: 命中活跃框返回事件类型",
+      match_active_box(near_car.bbox, active_boxes) == "fire_lane")
+check("redbox: 远处车框不匹配活跃框",
+      match_active_box(far_car.bbox, active_boxes) is None)
+jitter_box = (near_car.bbox[0] + 1, near_car.bbox[1] + 1, near_car.bbox[2] - 1, near_car.bbox[3] - 1)
+check("redbox: 小幅抖动仍命中（IoU 阈值留容差）",
+      match_active_box(jitter_box, active_boxes) == "fire_lane" and ACTIVE_BOX_IOU >= 0.9)
+check("redbox: 无活跃框时不匹配",
+      match_active_box(near_car.bbox, []) is None)
+check("redbox: 匹配为纯函数不改动入参",
+      active_boxes[0][0] == near_car.bbox and len(active_boxes) == 1)
 
 print(f"\nTOTAL {passed} passed, {failed} failed")
 sys.exit(0 if failed == 0 else 1)

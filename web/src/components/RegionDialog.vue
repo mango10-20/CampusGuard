@@ -29,6 +29,9 @@ const form = reactive({
 })
 
 const dialogTitle = computed(() => `检测范围${props.camera ? ' · ' + (props.camera.name || props.camera.code) : ''}`)
+// 仅 CAM-05（消防通道）在画布上叠加真实帧背景，方便对着现场画面画 ROI；其余摄像头保持空白网格
+const showFrameBg = computed(() => props.camera?.code === 'CAM-05')
+const frameBgUrl = '/static/roi/cam05_fire_lane.png'
 const polygonPoints = computed(() => form.points.map((p) => `${p[0] * 160},${p[1] * 90}`).join(' '))
 const polylinePoints = computed(() => polygonPoints.value)
 
@@ -236,7 +239,13 @@ watch(
         </el-form-item>
         <el-form-item label="多边形">
           <div class="canvas-wrap">
-            <div ref="canvasRef" class="polygon-canvas" @click="handleCanvasClick">
+            <div
+              ref="canvasRef"
+              class="polygon-canvas"
+              :class="{ 'with-frame': showFrameBg }"
+              :style="showFrameBg ? { backgroundImage: `url(${frameBgUrl})` } : null"
+              @click="handleCanvasClick"
+            >
               <svg viewBox="0 0 160 90" preserveAspectRatio="none" class="polygon-svg">
                 <polygon v-if="form.points.length >= 3" :points="polygonPoints" class="poly-shape" />
                 <polyline v-else-if="form.points.length === 2" :points="polylinePoints" class="poly-line" />
@@ -249,7 +258,9 @@ watch(
                   class="poly-point"
                 />
               </svg>
-              <div v-if="!form.points.length" class="canvas-hint">点击画布依次添加多边形顶点</div>
+              <div v-if="!form.points.length" class="canvas-hint" :class="{ 'on-frame': showFrameBg }">
+                {{ showFrameBg ? '在消防通道画面上点选 ROI 顶点' : '点击画布依次添加多边形顶点' }}
+              </div>
             </div>
             <div class="canvas-toolbar">
               <span class="vertex-hint">
@@ -324,6 +335,15 @@ watch(
   cursor: crosshair;
   user-select: none;
 }
+/* CAM-05 消防通道：用真实帧作底图，16:9 与素材一致，点位映射与 viewBox(160×90) 精确吻合 */
+.polygon-canvas.with-frame {
+  aspect-ratio: 16 / 9;
+  max-height: 360px;
+  background-color: #0f1620;
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
 .polygon-svg {
   position: absolute;
   inset: 0;
@@ -357,6 +377,14 @@ watch(
   font-size: 13px;
   color: #93a4bd;
   pointer-events: none;
+}
+.canvas-hint.on-frame {
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  align-items: flex-start;
+  padding-top: 14px;
 }
 .canvas-toolbar {
   display: flex;

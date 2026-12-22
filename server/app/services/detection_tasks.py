@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import SERVER_DIR
 from app.core.exceptions import AppError
 from app.models.camera import Camera
+from app.models.detection_region import DetectionRegion
 from app.models.detection_rule import DetectionRule
 from app.models.detection_task import DetectionTask
 from app.services.events import to_local_iso
@@ -152,10 +153,17 @@ def claim_next_task(db: Session) -> dict | None:
     rules = db.execute(
         select(DetectionRule).where(DetectionRule.camera_id == task.camera_id, DetectionRule.enabled == 1)
     ).scalars().all()
+    regions = db.execute(
+        select(DetectionRegion).where(
+            DetectionRegion.camera_id == task.camera_id, DetectionRegion.enabled == 1
+        ).order_by(DetectionRegion.id)
+    ).scalars().all()
     detail = _serialize(task, camera.code)
     detail["rules"] = [
         {
             "id": r.id,
+            "regionId": r.region_id,
+            "cameraCode": camera.code,
             "eventType": r.event_type,
             "modelType": r.model_type,
             "classNames": r.class_names,
@@ -168,6 +176,17 @@ def claim_next_task(db: Session) -> dict | None:
             "levelRules": r.level_rules,
         }
         for r in rules
+    ]
+    # 任务自带区域快照：页面改区域后新任务立即反映，不依赖算法侧本地配置
+    detail["regions"] = [
+        {
+            "id": reg.id,
+            "cameraCode": camera.code,
+            "points": reg.points,
+            "bufferPx": reg.buffer_px,
+            "enabled": bool(reg.enabled),
+        }
+        for reg in regions
     ]
     return detail
 

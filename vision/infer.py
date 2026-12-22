@@ -35,7 +35,10 @@ ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 sys.path.insert(0, str(ROOT / "yolov8"))  # 使用本仓库 ultralytics 源码（必须在 import ultralytics 之前）
 from ultralytics import YOLO  # noqa: E402
-from rules import Detection, RuleEngine, RuleEvent  # noqa: E402
+from rules import (  # noqa: E402
+    Detection, RuleEngine, RuleEvent, active_event_boxes, apply_task_region_snapshot,
+    match_active_box, regions_from_task,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("vision.infer")
@@ -458,8 +461,12 @@ class VisionRuntime:
         gen_list: list[list[Detection]],
         spec_list: list[list[Detection]],
         events_by_cam: dict[str, list[RuleEvent]],
+        engine: RuleEngine | None = None,
     ) -> None:
-        """演示模式：画双模型检测框与事件横幅，弹出本地窗口；正式运行默认关闭。"""
+        """演示模式：画双模型检测框与事件横幅，弹出本地窗口；正式运行默认关闭。
+
+        跟踪类事件活跃期间，对应目标框画红色并标注事件类型；着色只作用于画面。
+        """
         if not self.show or not tick_items:
             return
         def allowed(det: Detection) -> bool:
@@ -468,14 +475,20 @@ class VisionRuntime:
         panels: list[Any] = []
         for idx, (cam_code, frame) in enumerate(tick_items):
             panel = frame.copy()
+            # 活跃事件目标框：每帧从规则引擎取，open~close 全程有效；无引擎时退化为空
+            active_boxes = active_event_boxes(engine, cam_code) if engine is not None else []
             # 通用模型=青色，专项模型=红色；演示脚本可配白名单只画指定类别，过滤仅作用于画面
             gen_show = [d for d in gen_list[idx] if allowed(d)]
             spec_show = [d for d in spec_list[idx] if allowed(d)]
             for det in gen_show:
                 x1, y1, x2, y2 = (int(v) for v in det.bbox)
-                cv2.rectangle(panel, (x1, y1), (x2, y2), (255, 200, 0), 2)
-                cv2.putText(panel, f"G:{det.cls_name} {det.conf:.2f}", (x1, max(16, y1 - 6)),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 200, 0), 1, cv2.LINE_AA)
+                hit_type = match_active_box(det.bbox, active_boxes)
+                # 命中活跃事件的目标框=红色，其余保持青色；仅改画面颜色，不动检测数据
+                color = (0, 0, 255) if hit_type else (255, 200, 0)
+                cv2.rectangle(panel, (x1, y1), (x2, y2), color, 2)
+                label = f"{hit_type.upper()} ACTIVE" if hit_type else f"G:{det.cls_name} {det.conf:.2f}"
+                cv2.putText(panel, label, (x1, max(16, y1 - 6)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.45, color, 1, cv2.LINE_AA)
             for det in spec_show:
                 x1, y1, x2, y2 = (int(v) for v in det.bbox)
                 cv2.rectangle(panel, (x1, y1), (x2, y2), (0, 0, 255), 2)
@@ -536,7 +549,7 @@ class VisionRuntime:
                 events_by_cam[cam_code] = events
                 all_events.extend(events)
                 self.handle_events(events, cam_code)
-            self.show_tick(batch, gen_list, spec_list, events_by_cam)
+            self.show_tick(batch, gen_list, spec_list, events_by_cam, self.engine)
         return all_events
 
     # ---------- 事件载荷与媒体 ----------
@@ -782,6 +795,9 @@ def execute_detection_task(runtime: VisionRuntime, base_config: dict, task: dict
         for rule in task_rules:
             rule.setdefault("cameraCode", cam_code)
             rule.setdefault("enabled", True)
+        # 任务自带区域快照：整体替换本地同 id 区域，再剔除无有效绑定的占用类规则
+        task_config["regions"] = regions_from_task(task.get("regions"), base_config.get("regions", []))
+        task_rules = apply_task_region_snapshot(task_rules, task.get("regions"))
         task_config["rules"] = task_rules
         runtime.config = task_config
         runtime.engine = RuleEngine(task_config)

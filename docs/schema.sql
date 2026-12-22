@@ -23,6 +23,7 @@ DROP TABLE IF EXISTS `disposal_task`;
 DROP TABLE IF EXISTS `event_review`;
 DROP TABLE IF EXISTS `event_media`;
 DROP TABLE IF EXISTS `event`;
+DROP TABLE IF EXISTS `detection_task`;
 DROP TABLE IF EXISTS `detection_rule`;
 DROP TABLE IF EXISTS `algorithm_config`;
 DROP TABLE IF EXISTS `model_version`;
